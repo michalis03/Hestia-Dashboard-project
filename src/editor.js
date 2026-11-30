@@ -1,5 +1,6 @@
 import { cardType, validateConfig } from './config.js';
 import { discoverRooms } from './discovery.js';
+import { localize } from './localize.js';
 
 function button(label, action) {
   const control = document.createElement('button');
@@ -30,9 +31,9 @@ export class HestiaEditor extends HTMLElement {
     this.replaceChildren();
 
     const heading = document.createElement('h3');
-    heading.textContent = 'Hestia setup';
+    heading.textContent = localize(this.#hass, 'editor.title');
     const guidance = document.createElement('p');
-    guidance.textContent = 'Select devices by room, apply your selection, and save the card in Home Assistant. Refreshing discovery discards unapplied changes.';
+    guidance.textContent = localize(this.#hass, 'editor.guidance');
     this.#status = document.createElement('p');
     this.#status.setAttribute('role', 'status');
     this.append(heading, guidance, this.#status);
@@ -42,7 +43,7 @@ export class HestiaEditor extends HTMLElement {
     try {
       saved = this.#config.hestia === undefined ? undefined : validateConfig(this.#config.hestia);
     } catch (error) {
-      this.#status.textContent = `${error.message} Restore valid configuration in the code editor.`;
+      this.#status.textContent = localize(this.#hass, 'editor.invalidConfig', { error: error.message });
       return;
     }
 
@@ -62,7 +63,7 @@ export class HestiaEditor extends HTMLElement {
     }
 
     const fields = document.createElement('div');
-    this.append(button('Refresh discovery', () => this.#render()), fields);
+    this.append(button(localize(this.#hass, 'editor.refresh'), () => this.#render()), fields);
     const readRooms = [];
     for (const room of offered.values()) {
       const group = document.createElement('fieldset');
@@ -72,7 +73,7 @@ export class HestiaEditor extends HTMLElement {
       const name = document.createElement('input');
       name.value = previous.get(room.id)?.label ?? room.label;
       name.maxLength = 100;
-      name.setAttribute('aria-label', `Display name for ${room.label}`);
+      name.setAttribute('aria-label', localize(this.#hass, 'editor.roomNameLabel', { room: room.label }));
       group.append(name);
       const choices = room.entities.map((entity) => {
         const row = document.createElement('label');
@@ -91,12 +92,12 @@ export class HestiaEditor extends HTMLElement {
         entities: choices.filter(({ selected }) => selected.checked).map(({ id }) => id),
       }));
     }
-    if (!offered.size) this.#status.textContent = 'No compatible devices were found. You can save an empty dashboard.';
-    this.append(button('Apply setup', () => {
+    if (!offered.size) this.#status.textContent = localize(this.#hass, 'editor.noDevices');
+    this.append(button(localize(this.#hass, 'editor.apply'), () => {
       try {
         const hestia = validateConfig({ version: 1, rooms: readRooms.map((read) => read())
           .filter(({ entities }) => entities.length) });
-        this.#status.textContent = 'Setup applied. Save this card to keep it.';
+        this.#status.textContent = localize(this.#hass, 'editor.applied');
         this.dispatchEvent(new CustomEvent('config-changed', {
           detail: { config: { ...this.#config, type: cardType, hestia } },
           bubbles: true,

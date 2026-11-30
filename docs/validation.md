@@ -14,6 +14,7 @@ The Community Edition is licensed under MIT. Preserve the copyright and license 
 - Synthetic-DOM tests cover states formatted by `hass.formatEntityState` with a raw-state fallback, `ha-state-icon` updates including missing entities, and `hass-more-info` from a click, Enter and Space.
 - Synthetic-DOM tests cover the quick toggle: only `light`, `switch`, `fan` and `input_boolean` rows get one, it follows state changes in place, unavailable entities are disabled, missing entities are hidden, the accessible label names the entity, and activating it calls `homeassistant.toggle`.
 - Synthetic-DOM tests cover the empty state and its pointer to the editor, the full-name tooltip on truncated rows, Home Assistant theme variables in the card styles, and the one-column-to-multi-column grid rules.
+- Unit tests cover the translation helper: English fallback without a locale or for an unknown language, Greek selection including a regional tag, parameter interpolation, a missing key, and that every key in `en.json` exists in every other translation file.
 
 ## Pending
 
@@ -24,6 +25,8 @@ The version banner and the card-picker entry have not been observed in a live Ho
 Formatted states, state icons and the more-info dialog have not been checked in a live Home Assistant installation.
 
 The quick toggle has not been used against a live Home Assistant instance.
+
+The Greek translations have not been reviewed by a native speaker.
 
 Light and dark theme appearance, the responsive grid, the empty state and native name tooltips have not been checked in a live Home Assistant installation or a real browser.
 

@@ -21,11 +21,21 @@ export function versionPlugin() {
   };
 }
 
+export function jsonPlugin() {
+  return {
+    name: 'hestia-json',
+    transform(code, id) {
+      if (!id.endsWith('.json')) return null;
+      return { code: `export default ${code};`, map: null };
+    },
+  };
+}
+
 export default {
   input: 'src/card.js',
   output: {
     file: 'dist/hestia-community.js',
     format: 'es',
   },
-  plugins: [versionPlugin()],
+  plugins: [versionPlugin(), jsonPlugin()],
 };
