@@ -14,6 +14,7 @@ The Community Edition is licensed under MIT. Preserve the copyright and license 
 - Synthetic-DOM tests cover states formatted by `hass.formatEntityState` with a raw-state fallback, `ha-state-icon` updates including missing entities, and `hass-more-info` from a click, Enter and Space.
 - Synthetic-DOM tests cover the quick toggle: only `light`, `switch`, `fan` and `input_boolean` rows get one, it follows state changes in place, unavailable entities are disabled, missing entities are hidden, the accessible label names the entity, and activating it calls `homeassistant.toggle`.
 - Synthetic-DOM tests cover the empty state and its pointer to the editor, the full-name tooltip on truncated rows, Home Assistant theme variables in the card styles, and the one-column-to-multi-column grid rules.
+- Synthetic-DOM tests cover the editor's first-time setup, reopening a saved configuration, renaming a room, keeping an entity that disappeared, not offering an entity twice, an empty home and an invalid saved configuration; discovery tests cover area precedence, an empty home, an entity disappearing and each entity appearing once.
 
 ## Pending
 
@@ -26,5 +27,7 @@ Formatted states, state icons and the more-info dialog have not been checked in 
 The quick toggle has not been used against a live Home Assistant instance.
 
 Light and dark theme appearance, the responsive grid, the empty state and native name tooltips have not been checked in a live Home Assistant installation or a real browser.
+
+The editor flows covered by the new tests have not been exercised in a live Home Assistant installation.
 
 [Home Assistant custom card documentation](https://contributors.home-assistant.io/frontend/custom-ui/card/) · [Marketplace dashboard packaging](https://contributors.home-assistant.io/marketplace/guides/dashboard/)
