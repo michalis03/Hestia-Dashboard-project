@@ -1,0 +1,120 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { Window } from 'happy-dom';
+
+const window = new Window();
+globalThis.window = window;
+globalThis.document = window.document;
+globalThis.HTMLElement = window.HTMLElement;
+globalThis.customElements = window.customElements;
+globalThis.CustomEvent = window.CustomEvent;
+globalThis.KeyboardEvent = window.KeyboardEvent;
+globalThis.Event = window.Event;
+
+const originalInfo = console.info;
+console.info = () => {};
+await import('../src/card.js?card-behaviour');
+console.info = originalInfo;
+
+const lamp = { entity_id: 'light.example_lamp', state: 'on', attributes: { friendly_name: 'Example lamp' } };
+const temperature = {
+  entity_id: 'sensor.example_temperature',
+  state: '21.5',
+  attributes: { friendly_name: 'Example temperature' },
+};
+
+const config = {
+  type: 'custom:hestia-community',
+  hestia: {
+    version: 1,
+    rooms: [
+      {
+        id: 'sample-room',
+        label: 'Sample room',
+        entities: ['light.example_lamp', 'sensor.example_temperature'],
+      },
+      { id: 'second-room', label: 'Second room', entities: ['binary_sensor.example_door'] },
+    ],
+  },
+};
+
+function makeCard(hass) {
+  const card = document.createElement('hestia-community');
+  card.setConfig(config);
+  card.hass = hass;
+  document.body.append(card);
+  return card;
+}
+
+function rows(card) {
+  return [...card.shadowRoot.querySelectorAll('.row')];
+}
+
+function states() {
+  return {
+    'light.example_lamp': lamp,
+    'sensor.example_temperature': temperature,
+  };
+}
+
+function collectMoreInfo(card) {
+  const details = [];
+  card.addEventListener('hass-more-info', (event) => details.push(event.detail));
+  return details;
+}
+
+test('shows states formatted by hass.formatEntityState', () => {
+  const hass = {
+    states: states(),
+    formatEntityState: (entity) => `${entity.state} formatted`,
+  };
+  const [lampRow, temperatureRow] = rows(makeCard(hass));
+  assert.equal(lampRow.querySelector('dt').textContent, 'Example lamp');
+  assert.equal(lampRow.querySelector('dd').textContent, 'on formatted');
+  assert.equal(temperatureRow.querySelector('dd').textContent, '21.5 formatted');
+});
+
+test('falls back to the raw state when formatEntityState is unavailable', () => {
+  const [lampRow, temperatureRow] = rows(makeCard({ states: states() }));
+  assert.equal(lampRow.querySelector('dd').textContent, 'on');
+  assert.equal(temperatureRow.querySelector('dd').textContent, '21.5');
+});
+
+test('shows ha-state-icon for present entities and hides it for missing ones', () => {
+  const hass = { states: states(), formatEntityState: (entity) => entity.state };
+  const [lampRow, , missingRow] = rows(makeCard(hass));
+  const lampIcon = lampRow.querySelector('ha-state-icon');
+  assert.ok(lampIcon);
+  assert.equal(lampIcon.hass, hass);
+  assert.equal(lampIcon.stateObj, lamp);
+  assert.equal(lampIcon.hidden, false);
+  assert.equal(missingRow.querySelector('dt').textContent, 'binary_sensor.example_door');
+  assert.equal(missingRow.querySelector('dd').textContent, 'Missing entity');
+  assert.equal(missingRow.querySelector('ha-state-icon').hidden, true);
+});
+
+test('fires hass-more-info for the row that is clicked', () => {
+  const card = makeCard({ states: states(), formatEntityState: (entity) => entity.state });
+  const details = collectMoreInfo(card);
+  rows(card)[0].click();
+  rows(card)[1].click();
+  assert.deepEqual(details, [
+    { entityId: 'light.example_lamp' },
+    { entityId: 'sensor.example_temperature' },
+  ]);
+});
+
+test('opens more-info with Enter and Space and ignores other keys', () => {
+  const card = makeCard({ states: states(), formatEntityState: (entity) => entity.state });
+  const details = collectMoreInfo(card);
+  const row = rows(card)[0];
+  assert.equal(row.getAttribute('role'), 'button');
+  assert.equal(row.getAttribute('tabindex'), '0');
+  row.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+  row.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true }));
+  row.dispatchEvent(new KeyboardEvent('keydown', { key: 'a', bubbles: true }));
+  assert.deepEqual(details, [
+    { entityId: 'light.example_lamp' },
+    { entityId: 'light.example_lamp' },
+  ]);
+});
