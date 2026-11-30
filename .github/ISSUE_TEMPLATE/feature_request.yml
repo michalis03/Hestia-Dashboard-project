@@ -1,0 +1,65 @@
+name: Feature request
+description: Suggest an improvement for the Hestia card.
+title: "[Feature]: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the suggestion. Remove personal data before submitting:
+        replace real entity IDs and room names with examples such as
+        `light.example_lamp` and `Sample room`.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem would this solve?
+      description: Describe the situation in your home or dashboard.
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: What would you like the card to do?
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives you have tried
+    validations:
+      required: false
+  - type: input
+    id: home-assistant-version
+    attributes:
+      label: Home Assistant version
+      placeholder: 2026.11.1
+    validations:
+      required: false
+  - type: input
+    id: hestia-version
+    attributes:
+      label: Hestia version
+      placeholder: 0.1.0
+    validations:
+      required: false
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and version
+      placeholder: Firefox 140 on Windows 11
+    validations:
+      required: false
+  - type: textarea
+    id: configuration
+    attributes:
+      label: Relevant card configuration
+      description: Optional. Replace personal entity IDs and room names with examples such as light.example_lamp and Sample room.
+      render: yaml
+    validations:
+      required: false
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Privacy
+      options:
+        - label: I removed personal entity IDs, names, addresses and any tokens from this request.
+          required: true
