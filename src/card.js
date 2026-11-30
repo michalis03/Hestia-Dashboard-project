@@ -3,6 +3,8 @@ import { HestiaEditor } from './editor.js';
 
 const tag = 'hestia-community';
 const editorTag = 'hestia-community-editor';
+// Replaced at build time by the package.json version, see rollup.config.js.
+const version = '__HESTIA_VERSION__';
 
 function element(tagName, text) {
   const node = document.createElement(tagName);
@@ -93,6 +95,12 @@ class HestiaCard extends HTMLElement {
     this.#updateStates();
   }
 }
+
+console.info(
+  `%c Hestia Community Edition %c v${version} `,
+  'background:#4c8bf5;color:#fff;font-weight:bold;border-radius:3px 0 0 3px;padding:2px 6px',
+  'background:#2c2c2c;color:#fff;border-radius:0 3px 3px 0;padding:2px 6px',
+);
 
 if (!customElements.get(editorTag)) customElements.define(editorTag, HestiaEditor);
 if (!customElements.get(tag)) {
