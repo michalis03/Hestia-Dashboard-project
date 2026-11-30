@@ -13,6 +13,7 @@ The Community Edition is licensed under MIT. Preserve the copyright and license 
 - The build replaces the `__HESTIA_VERSION__` placeholder with the `package.json` version and fails when a placeholder is left in the bundle. Unit tests cover the one-line styled version banner and that the card is registered once when the module is evaluated twice.
 - Synthetic-DOM tests cover states formatted by `hass.formatEntityState` with a raw-state fallback, `ha-state-icon` updates including missing entities, and `hass-more-info` from a click, Enter and Space.
 - Synthetic-DOM tests cover the quick toggle: only `light`, `switch`, `fan` and `input_boolean` rows get one, it follows state changes in place, unavailable entities are disabled, missing entities are hidden, the accessible label names the entity, and activating it calls `homeassistant.toggle`.
+- Unit tests cover the translation helper: English fallback without a locale or for an unknown language, Greek selection including a regional tag, parameter interpolation, a missing key, and that every key in `en.json` exists in every other translation file.
 
 ## Pending
 
@@ -23,5 +24,7 @@ The version banner and the card-picker entry have not been observed in a live Ho
 Formatted states, state icons and the more-info dialog have not been checked in a live Home Assistant installation.
 
 The quick toggle has not been used against a live Home Assistant instance.
+
+The Greek translations have not been reviewed by a native speaker.
 
 [Home Assistant custom card documentation](https://contributors.home-assistant.io/frontend/custom-ui/card/) · [Marketplace dashboard packaging](https://contributors.home-assistant.io/marketplace/guides/dashboard/)
