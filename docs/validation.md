@@ -15,4 +15,6 @@ The Community Edition is licensed under MIT. Preserve the copyright and license 
 
 Marketplace and legacy HACS installation and upgrades, additional browser engines, non-admin permissions, and feature coverage beyond the first room overview remain to be tested.
 
+The release workflow (`.github/workflows/release.yml`) and the steps in `docs/releasing.md` have not run on GitHub Actions yet. Locally, its helper script passes unit tests and rejects mismatched tags and missing changelog sections.
+
 [Home Assistant custom card documentation](https://contributors.home-assistant.io/frontend/custom-ui/card/) · [Marketplace dashboard packaging](https://contributors.home-assistant.io/marketplace/guides/dashboard/)
