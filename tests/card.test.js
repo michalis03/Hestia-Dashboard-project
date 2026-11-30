@@ -73,6 +73,10 @@ function rows(card) {
   return [...card.shadowRoot.querySelectorAll('.row')];
 }
 
+function styleText(card) {
+  return card.shadowRoot.querySelector('style').textContent;
+}
+
 function states() {
   return {
     'light.example_lamp': lamp,
@@ -129,6 +133,59 @@ test('fires hass-more-info for the row that is clicked', () => {
     { entityId: 'light.example_lamp' },
     { entityId: 'sensor.example_temperature' },
   ]);
+});
+
+test('shows a clear empty state pointing to the editor when no rooms are configured', () => {
+  for (const hestia of [undefined, { version: 1, rooms: [] }]) {
+    const card = document.createElement('hestia-community');
+    card.setConfig(hestia ? { type: 'custom:hestia-community', hestia } : { type: 'custom:hestia-community' });
+    document.body.append(card);
+    const empty = card.shadowRoot.querySelector('.empty');
+    assert.ok(empty, 'empty state is rendered');
+    assert.equal(empty.querySelector('h2').textContent, 'No rooms configured');
+    assert.match(empty.textContent, /card editor/);
+    assert.equal(card.shadowRoot.querySelector('.rooms'), null);
+  }
+});
+
+test('uses Home Assistant theme variables and a one-column-to-grid layout', () => {
+  const text = styleText(makeCard({ states: states() }));
+  for (const variable of [
+    '--primary-text-color',
+    '--secondary-text-color',
+    '--divider-color',
+    '--primary-color',
+    '--state-icon-color',
+    '--secondary-background-color',
+    '--ha-card-background',
+    '--card-background-color',
+    '--ha-card-border-radius',
+  ]) {
+    assert.ok(text.includes(`var(${variable}`), `${variable} is used`);
+  }
+  assert.match(text, /\.rooms \{ display: grid; grid-template-columns: 1fr;/);
+  assert.match(text, /@media \(min-width: 600px\)/);
+  assert.match(text, /repeat\(auto-fit, minmax\(220px, 1fr\)\)/);
+});
+
+test('truncates long names and exposes the full name as a tooltip', () => {
+  const longName = 'A very long synthetic lamp name that does not fit on one row';
+  const hass = {
+    states: { 'light.example_lamp': { ...lamp, attributes: { friendly_name: longName } } },
+    formatEntityState: () => 'on',
+  };
+  const card = makeCard(hass);
+  const label = rows(card)[0].querySelector('.label');
+  assert.equal(label.textContent, longName);
+  assert.equal(label.title, longName);
+  card.hass = {
+    ...hass,
+    states: { 'light.example_lamp': { ...lamp, attributes: { friendly_name: 'Short lamp' } } },
+  };
+  assert.equal(label.title, 'Short lamp');
+  const text = styleText(card);
+  assert.match(text, /white-space: nowrap/);
+  assert.match(text, /text-overflow: ellipsis/);
 });
 
 test('opens more-info with Enter and Space and ignores other keys', () => {

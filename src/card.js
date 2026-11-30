@@ -13,6 +13,20 @@ function element(tagName, text) {
   return node;
 }
 
+function emptyState() {
+  const empty = document.createElement('div');
+  empty.className = 'empty';
+  const icon = document.createElement('ha-icon');
+  icon.setAttribute('icon', 'mdi:home-outline');
+  icon.setAttribute('aria-hidden', 'true');
+  empty.append(
+    icon,
+    element('h2', 'No rooms configured'),
+    element('p', 'Open the card editor to discover your devices and create rooms.'),
+  );
+  return empty;
+}
+
 class HestiaCard extends HTMLElement {
   #rooms;
   #hass;
@@ -51,6 +65,7 @@ class HestiaCard extends HTMLElement {
       const name = entity?.attributes?.friendly_name ?? id;
       const value = this.#formatState(entity) ?? 'Missing entity';
       if (label.textContent !== name) label.textContent = name;
+      if (label.title !== name) label.title = name;
       if (state.textContent !== value) state.textContent = value;
       icon.hidden = !entity;
       if (entity) {
@@ -90,27 +105,38 @@ class HestiaCard extends HTMLElement {
   #render() {
     this.#states.clear();
     const style = element('style', `
-      ha-card { padding: 24px; }
-      h1 { margin: 0 0 18px; font-size: 1.4rem; }
-      h2 { margin: 0 0 12px; font-size: 1rem; }
-      .rooms { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 12px; }
-      section { padding: 16px; border: 1px solid var(--divider-color, #ddd); border-radius: 12px; }
+      :host { display: block; color: var(--primary-text-color, #212121); }
+      ha-card {
+        padding: 24px;
+        background: var(--ha-card-background, var(--card-background-color));
+        border-radius: var(--ha-card-border-radius, 12px);
+      }
+      h1 { margin: 0 0 18px; font-size: 1.4rem; font-weight: 500; }
+      h2 { margin: 0 0 12px; font-size: 1rem; font-weight: 500; }
+      .rooms { display: grid; grid-template-columns: 1fr; gap: 12px; }
+      @media (min-width: 600px) {
+        .rooms { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+      }
+      section { padding: 16px; border: 1px solid var(--divider-color, #ddd); border-radius: var(--ha-card-border-radius, 12px); }
       .rows { display: flex; flex-direction: column; }
       .row { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 10px; }
-      .row-main { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px; padding-block: 5px; border-radius: 6px; cursor: pointer; overflow-wrap: anywhere; }
+      .row-main { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; padding-block: 5px; border-radius: 6px; cursor: pointer; }
       .row-main:hover { background: var(--secondary-background-color, #f5f5f5); }
       .row-main:focus-visible { outline: 2px solid var(--primary-color, #03a9f4); outline-offset: 2px; }
       .row-main ha-state-icon { --mdc-icon-size: 20px; color: var(--state-icon-color, var(--primary-text-color, #333)); }
       .row-main ha-state-icon[hidden] { display: none; }
       .row ha-switch[hidden] { display: none; }
+      .label, .state { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
       .state { text-align: end; color: var(--secondary-text-color, #555); }
+      .empty { display: grid; justify-items: center; gap: 8px; padding: 32px 16px; text-align: center; }
+      .empty ha-icon { --mdc-icon-size: 40px; color: var(--secondary-text-color, #555); }
+      .empty h2 { margin: 0; }
+      .empty p { margin: 0; max-width: 32ch; color: var(--secondary-text-color, #555); }
     `);
     const card = document.createElement('ha-card');
     card.append(element('h1', 'Hestia Community Edition'));
-    if (!this.#rooms) {
-      card.append(element('p', 'Edit this card to discover devices and set up your rooms.'));
-    } else if (!this.#rooms.length) {
-      card.append(element('p', 'Your dashboard is set up. Edit this card to add devices.'));
+    if (!this.#rooms?.length) {
+      card.append(emptyState());
     } else {
       const rooms = document.createElement('div');
       rooms.className = 'rooms';
