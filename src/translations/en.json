@@ -1,0 +1,19 @@
+{
+  "card.title": "Hestia Community Edition",
+  "card.name": "Hestia Community Edition",
+  "card.description": "Discover devices and organize them by room.",
+  "card.missingEntity": "Missing entity",
+  "card.waitingForState": "Waiting for state",
+  "card.toggleLabel": "Toggle {name}",
+  "card.emptyTitle": "No rooms configured",
+  "card.emptyBody": "Open the card editor to discover your devices and create rooms.",
+  "editor.title": "Hestia setup",
+  "editor.guidance": "Select devices by room, apply your selection, and save the card in Home Assistant. Refreshing discovery discards unapplied changes.",
+  "editor.refresh": "Refresh discovery",
+  "editor.roomNameLabel": "Display name for {room}",
+  "editor.noDevices": "No compatible devices were found. You can save an empty dashboard.",
+  "editor.applied": "Setup applied. Save this card to keep it.",
+  "editor.invalidConfig": "{error} Restore valid configuration in the code editor.",
+  "editor.apply": "Apply setup",
+  "editor.unassigned": "Unassigned devices"
+}

@@ -1,5 +1,6 @@
 import { cardType, validateConfig } from './config.js';
 import { HestiaEditor } from './editor.js';
+import { localize } from './localize.js';
 
 const tag = 'hestia-community';
 const editorTag = 'hestia-community-editor';
@@ -13,7 +14,7 @@ function element(tagName, text) {
   return node;
 }
 
-function emptyState() {
+function emptyState(hass) {
   const empty = document.createElement('div');
   empty.className = 'empty';
   const icon = document.createElement('ha-icon');
@@ -21,8 +22,8 @@ function emptyState() {
   icon.setAttribute('aria-hidden', 'true');
   empty.append(
     icon,
-    element('h2', 'No rooms configured'),
-    element('p', 'Open the card editor to discover your devices and create rooms.'),
+    element('h2', localize(hass, 'card.emptyTitle')),
+    element('p', localize(hass, 'card.emptyBody')),
   );
   return empty;
 }
@@ -63,7 +64,7 @@ class HestiaCard extends HTMLElement {
     for (const [id, { label, state, icon, toggle }] of this.#states) {
       const entity = this.#hass?.states?.[id];
       const name = entity?.attributes?.friendly_name ?? id;
-      const value = this.#formatState(entity) ?? 'Missing entity';
+      const value = this.#formatState(entity) ?? localize(this.#hass, 'card.missingEntity');
       if (label.textContent !== name) label.textContent = name;
       if (label.title !== name) label.title = name;
       if (state.textContent !== value) state.textContent = value;
@@ -77,7 +78,7 @@ class HestiaCard extends HTMLElement {
         if (entity) {
           toggle.checked = entity.state === 'on';
           toggle.disabled = entity.state === 'unavailable';
-          toggle.setAttribute('aria-label', `Toggle ${name}`);
+          toggle.setAttribute('aria-label', localize(this.#hass, 'card.toggleLabel', { name }));
         }
       }
     }
@@ -134,9 +135,9 @@ class HestiaCard extends HTMLElement {
       .empty p { margin: 0; max-width: 32ch; color: var(--secondary-text-color, #555); }
     `);
     const card = document.createElement('ha-card');
-    card.append(element('h1', 'Hestia Community Edition'));
+    card.append(element('h1', localize(this.#hass, 'card.title')));
     if (!this.#rooms?.length) {
-      card.append(emptyState());
+      card.append(emptyState(this.#hass));
     } else {
       const rooms = document.createElement('div');
       rooms.className = 'rooms';
@@ -156,7 +157,7 @@ class HestiaCard extends HTMLElement {
           icon.setAttribute('aria-hidden', 'true');
           const label = element('span', id);
           label.className = 'label';
-          const state = element('span', 'Waiting for state');
+          const state = element('span', localize(this.#hass, 'card.waitingForState'));
           state.className = 'state';
           main.append(icon, label, state);
           main.addEventListener('click', () => this.#moreInfo(id));
@@ -196,8 +197,8 @@ if (!customElements.get(tag)) {
   window.customCards ??= [];
   window.customCards.push({
     type: tag,
-    name: 'Hestia Community Edition',
-    description: 'Discover devices and organize them by room.',
+    name: localize(undefined, 'card.name'),
+    description: localize(undefined, 'card.description'),
     preview: true,
   });
 }
