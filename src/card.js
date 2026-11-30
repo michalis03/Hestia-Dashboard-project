@@ -3,6 +3,7 @@ import { HestiaEditor } from './editor.js';
 
 const tag = 'hestia-community';
 const editorTag = 'hestia-community-editor';
+const toggleDomains = new Set(['light', 'switch', 'fan', 'input_boolean']);
 // Replaced at build time by the package.json version, see rollup.config.js.
 const version = '__HESTIA_VERSION__';
 
@@ -45,7 +46,7 @@ class HestiaCard extends HTMLElement {
   }
 
   #updateStates() {
-    for (const [id, { label, state, icon }] of this.#states) {
+    for (const [id, { label, state, icon, toggle }] of this.#states) {
       const entity = this.#hass?.states?.[id];
       const name = entity?.attributes?.friendly_name ?? id;
       const value = this.#formatState(entity) ?? 'Missing entity';
@@ -55,6 +56,14 @@ class HestiaCard extends HTMLElement {
       if (entity) {
         icon.hass = this.#hass;
         icon.stateObj = entity;
+      }
+      if (toggle) {
+        toggle.hidden = !entity;
+        if (entity) {
+          toggle.checked = entity.state === 'on';
+          toggle.disabled = entity.state === 'unavailable';
+          toggle.setAttribute('aria-label', `Toggle ${name}`);
+        }
       }
     }
   }
@@ -74,6 +83,10 @@ class HestiaCard extends HTMLElement {
     }));
   }
 
+  #toggle(entityId) {
+    this.#hass?.callService('homeassistant', 'toggle', { entity_id: entityId });
+  }
+
   #render() {
     this.#states.clear();
     const style = element('style', `
@@ -82,13 +95,15 @@ class HestiaCard extends HTMLElement {
       h2 { margin: 0 0 12px; font-size: 1rem; }
       .rooms { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 12px; }
       section { padding: 16px; border: 1px solid var(--divider-color, #ddd); border-radius: 12px; }
-      dl { margin: 0; }
-      .row { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px; padding-block: 5px; border-radius: 6px; cursor: pointer; overflow-wrap: anywhere; }
-      .row:hover { background: var(--secondary-background-color, #f5f5f5); }
-      .row:focus-visible { outline: 2px solid var(--primary-color, #03a9f4); outline-offset: 2px; }
-      .row ha-state-icon { --mdc-icon-size: 20px; color: var(--state-icon-color, var(--primary-text-color, #333)); }
-      .row ha-state-icon[hidden] { display: none; }
-      dd { margin: 0; color: var(--secondary-text-color, #555); }
+      .rows { display: flex; flex-direction: column; }
+      .row { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 10px; }
+      .row-main { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px; padding-block: 5px; border-radius: 6px; cursor: pointer; overflow-wrap: anywhere; }
+      .row-main:hover { background: var(--secondary-background-color, #f5f5f5); }
+      .row-main:focus-visible { outline: 2px solid var(--primary-color, #03a9f4); outline-offset: 2px; }
+      .row-main ha-state-icon { --mdc-icon-size: 20px; color: var(--state-icon-color, var(--primary-text-color, #333)); }
+      .row-main ha-state-icon[hidden] { display: none; }
+      .row ha-switch[hidden] { display: none; }
+      .state { text-align: end; color: var(--secondary-text-color, #555); }
     `);
     const card = document.createElement('ha-card');
     card.append(element('h1', 'Hestia Community Edition'));
@@ -101,27 +116,38 @@ class HestiaCard extends HTMLElement {
       rooms.className = 'rooms';
       for (const room of this.#rooms) {
         const section = document.createElement('section');
-        const entries = document.createElement('dl');
+        const entries = document.createElement('div');
+        entries.className = 'rows';
         section.append(element('h2', room.label), entries);
         for (const id of room.entities) {
           const row = document.createElement('div');
           row.className = 'row';
-          row.setAttribute('role', 'button');
-          row.setAttribute('tabindex', '0');
+          const main = document.createElement('div');
+          main.className = 'row-main';
+          main.setAttribute('role', 'button');
+          main.setAttribute('tabindex', '0');
           const icon = document.createElement('ha-state-icon');
           icon.setAttribute('aria-hidden', 'true');
-          const label = element('dt', id);
-          const state = element('dd', 'Waiting for state');
-          row.append(icon, label, state);
-          row.addEventListener('click', () => this.#moreInfo(id));
-          row.addEventListener('keydown', (event) => {
+          const label = element('span', id);
+          label.className = 'label';
+          const state = element('span', 'Waiting for state');
+          state.className = 'state';
+          main.append(icon, label, state);
+          main.addEventListener('click', () => this.#moreInfo(id));
+          main.addEventListener('keydown', (event) => {
             if (event.key === 'Enter' || event.key === ' ') {
               event.preventDefault();
               this.#moreInfo(id);
             }
           });
+          row.append(main);
+          const toggle = toggleDomains.has(id.split('.')[0]) ? document.createElement('ha-switch') : undefined;
+          if (toggle) {
+            toggle.addEventListener('change', () => this.#toggle(id));
+            row.append(toggle);
+          }
           entries.append(row);
-          this.#states.set(id, { label, state, icon });
+          this.#states.set(id, { label, state, icon, toggle });
         }
         rooms.append(section);
       }

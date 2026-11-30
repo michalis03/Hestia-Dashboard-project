@@ -12,6 +12,7 @@ The Community Edition is licensed under MIT. Preserve the copyright and license 
 - A browser fixture exercised the missing-to-present state transition without losing the saved binding.
 - The build replaces the `__HESTIA_VERSION__` placeholder with the `package.json` version and fails when a placeholder is left in the bundle. Unit tests cover the one-line styled version banner and that the card is registered once when the module is evaluated twice.
 - Synthetic-DOM tests cover states formatted by `hass.formatEntityState` with a raw-state fallback, `ha-state-icon` updates including missing entities, and `hass-more-info` from a click, Enter and Space.
+- Synthetic-DOM tests cover the quick toggle: only `light`, `switch`, `fan` and `input_boolean` rows get one, it follows state changes in place, unavailable entities are disabled, missing entities are hidden, the accessible label names the entity, and activating it calls `homeassistant.toggle`.
 
 ## Pending
 
@@ -20,5 +21,7 @@ Marketplace and legacy HACS installation and upgrades, additional browser engine
 The version banner and the card-picker entry have not been observed in a live Home Assistant installation.
 
 Formatted states, state icons and the more-info dialog have not been checked in a live Home Assistant installation.
+
+The quick toggle has not been used against a live Home Assistant instance.
 
 [Home Assistant custom card documentation](https://contributors.home-assistant.io/frontend/custom-ui/card/) · [Marketplace dashboard packaging](https://contributors.home-assistant.io/marketplace/guides/dashboard/)
