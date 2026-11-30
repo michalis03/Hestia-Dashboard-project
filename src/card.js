@@ -45,13 +45,33 @@ class HestiaCard extends HTMLElement {
   }
 
   #updateStates() {
-    for (const [id, { label, state }] of this.#states) {
+    for (const [id, { label, state, icon }] of this.#states) {
       const entity = this.#hass?.states?.[id];
       const name = entity?.attributes?.friendly_name ?? id;
-      const value = entity?.state ?? 'Missing entity';
+      const value = this.#formatState(entity) ?? 'Missing entity';
       if (label.textContent !== name) label.textContent = name;
       if (state.textContent !== value) state.textContent = value;
+      icon.hidden = !entity;
+      if (entity) {
+        icon.hass = this.#hass;
+        icon.stateObj = entity;
+      }
     }
+  }
+
+  #formatState(entity) {
+    if (!entity) return undefined;
+    return typeof this.#hass?.formatEntityState === 'function'
+      ? this.#hass.formatEntityState(entity)
+      : entity.state;
+  }
+
+  #moreInfo(entityId) {
+    this.dispatchEvent(new CustomEvent('hass-more-info', {
+      detail: { entityId },
+      bubbles: true,
+      composed: true,
+    }));
   }
 
   #render() {
@@ -63,7 +83,11 @@ class HestiaCard extends HTMLElement {
       .rooms { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 12px; }
       section { padding: 16px; border: 1px solid var(--divider-color, #ddd); border-radius: 12px; }
       dl { margin: 0; }
-      dl div { display: grid; grid-template-columns: 1fr auto; gap: 16px; padding-block: 5px; overflow-wrap: anywhere; }
+      .row { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px; padding-block: 5px; border-radius: 6px; cursor: pointer; overflow-wrap: anywhere; }
+      .row:hover { background: var(--secondary-background-color, #f5f5f5); }
+      .row:focus-visible { outline: 2px solid var(--primary-color, #03a9f4); outline-offset: 2px; }
+      .row ha-state-icon { --mdc-icon-size: 20px; color: var(--state-icon-color, var(--primary-text-color, #333)); }
+      .row ha-state-icon[hidden] { display: none; }
       dd { margin: 0; color: var(--secondary-text-color, #555); }
     `);
     const card = document.createElement('ha-card');
@@ -81,11 +105,23 @@ class HestiaCard extends HTMLElement {
         section.append(element('h2', room.label), entries);
         for (const id of room.entities) {
           const row = document.createElement('div');
+          row.className = 'row';
+          row.setAttribute('role', 'button');
+          row.setAttribute('tabindex', '0');
+          const icon = document.createElement('ha-state-icon');
+          icon.setAttribute('aria-hidden', 'true');
           const label = element('dt', id);
           const state = element('dd', 'Waiting for state');
-          row.append(label, state);
+          row.append(icon, label, state);
+          row.addEventListener('click', () => this.#moreInfo(id));
+          row.addEventListener('keydown', (event) => {
+            if (event.key === 'Enter' || event.key === ' ') {
+              event.preventDefault();
+              this.#moreInfo(id);
+            }
+          });
           entries.append(row);
-          this.#states.set(id, { label, state });
+          this.#states.set(id, { label, state, icon });
         }
         rooms.append(section);
       }
