@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "rollup src/card.js --format es --file dist/hestia-community.js",
+    "build": "rollup --config",
     "test": "node --test"
   },
   "devDependencies": {
