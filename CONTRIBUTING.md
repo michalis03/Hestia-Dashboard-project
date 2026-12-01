@@ -74,5 +74,6 @@ Do not report a security issue in a public issue. See [SECURITY.md](SECURITY.md)
 
 ## Releases
 
-Releases are automatic and are published from version tags. The procedure is in
-[docs/releasing.md](docs/releasing.md).
+Releases are automatic and are published from version tags. The release process is
+described in the Releases section of [AGENTS.md](AGENTS.md); contributors do not create
+tags or releases.
