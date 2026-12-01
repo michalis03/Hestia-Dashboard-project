@@ -5,6 +5,8 @@
   "card.missingEntity": "Μη διαθέσιμη οντότητα",
   "card.waitingForState": "Αναμονή κατάστασης",
   "card.toggleLabel": "Εναλλαγή {name}",
+  "card.lightsOn": "Φώτα αναμμένα: {count}",
+  "card.openings": "Ανοιχτές πόρτες ή παράθυρα: {count}",
   "card.emptyTitle": "Δεν έχουν ρυθμιστεί δωμάτια",
   "card.emptyBody": "Ανοίξτε τον επεξεργαστή κάρτας για να ανακαλύψετε τις συσκευές σας και να δημιουργήσετε δωμάτια.",
   "editor.title": "Ρύθμιση Hestia",

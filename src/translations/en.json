@@ -5,6 +5,8 @@
   "card.missingEntity": "Missing entity",
   "card.waitingForState": "Waiting for state",
   "card.toggleLabel": "Toggle {name}",
+  "card.lightsOn": "Lights on: {count}",
+  "card.openings": "Open doors or windows: {count}",
   "card.emptyTitle": "No rooms configured",
   "card.emptyBody": "Open the card editor to discover your devices and create rooms.",
   "editor.title": "Hestia setup",
