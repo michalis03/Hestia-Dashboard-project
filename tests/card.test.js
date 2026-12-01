@@ -35,6 +35,55 @@ const unavailableLamp = {
   attributes: { friendly_name: 'Example unavailable lamp' },
 };
 
+const ceiling = { entity_id: 'light.example_ceiling', state: 'off', attributes: { friendly_name: 'Example ceiling' } };
+const humidity = {
+  entity_id: 'sensor.example_humidity',
+  state: '40',
+  attributes: { friendly_name: 'Example humidity', device_class: 'humidity', unit_of_measurement: '%' },
+};
+const summaryTemperature = {
+  entity_id: 'sensor.example_temperature',
+  state: '21.5',
+  attributes: { friendly_name: 'Example temperature', device_class: 'temperature', unit_of_measurement: '°C' },
+};
+const door = {
+  entity_id: 'binary_sensor.example_door',
+  state: 'on',
+  attributes: { friendly_name: 'Example door', device_class: 'door' },
+};
+const windowSensor = {
+  entity_id: 'binary_sensor.example_window',
+  state: 'off',
+  attributes: { friendly_name: 'Example window', device_class: 'window' },
+};
+const garage = {
+  entity_id: 'binary_sensor.example_garage',
+  state: 'off',
+  attributes: { friendly_name: 'Example garage', device_class: 'garage_door' },
+};
+
+const summaryConfig = {
+  type: 'custom:hestia-community',
+  hestia: {
+    version: 1,
+    rooms: [
+      {
+        id: 'summary-room',
+        label: 'Summary room',
+        entities: [
+          'light.example_lamp',
+          'light.example_ceiling',
+          'sensor.example_temperature',
+          'sensor.example_humidity',
+          'binary_sensor.example_door',
+          'binary_sensor.example_window',
+        ],
+      },
+      { id: 'quiet-room', label: 'Quiet room', entities: ['binary_sensor.example_garage'] },
+    ],
+  },
+};
+
 const config = {
   type: 'custom:hestia-community',
   hestia: {
@@ -92,6 +141,36 @@ function collectMoreInfo(card) {
   const details = [];
   card.addEventListener('hass-more-info', (event) => details.push(event.detail));
   return details;
+}
+
+function summaryStates() {
+  return {
+    'light.example_lamp': lamp,
+    'light.example_ceiling': ceiling,
+    'sensor.example_temperature': summaryTemperature,
+    'sensor.example_humidity': humidity,
+    'binary_sensor.example_door': door,
+    'binary_sensor.example_window': windowSensor,
+    'binary_sensor.example_garage': garage,
+  };
+}
+
+function makeSummaryCard(states, locale) {
+  const card = document.createElement('hestia-community');
+  card.setConfig(summaryConfig);
+  card.hass = {
+    states,
+    locale,
+    formatEntityState: (entity) => (entity.attributes.unit_of_measurement
+      ? `${entity.state} ${entity.attributes.unit_of_measurement}`
+      : entity.state),
+  };
+  document.body.append(card);
+  return card;
+}
+
+function roomChips(card, index = 0) {
+  return [...card.shadowRoot.querySelectorAll('section')[index].querySelectorAll('.chip')];
 }
 
 test('shows states formatted by hass.formatEntityState', () => {
@@ -252,4 +331,54 @@ test('activating the toggle calls homeassistant.toggle without opening more-info
   toggle.dispatchEvent(new Event('change'));
   assert.deepEqual(calls, [['homeassistant', 'toggle', { entity_id: 'light.example_lamp' }]]);
   assert.deepEqual(details, []);
+});
+
+test('shows summary chips for lights, temperature, humidity and open doors or windows', () => {
+  const card = makeSummaryCard(summaryStates());
+  const [lights, temperatureChip, humidityChip, openings] = roomChips(card);
+  assert.equal(lights.hidden, false);
+  assert.equal(lights.textContent, 'Lights on: 1');
+  assert.equal(lights.querySelector('ha-icon').getAttribute('icon'), 'mdi:lightbulb-group-outline');
+  assert.equal(temperatureChip.hidden, false);
+  assert.equal(temperatureChip.textContent, '21.5 °C');
+  assert.equal(humidityChip.hidden, false);
+  assert.equal(humidityChip.textContent, '40 %');
+  assert.equal(openings.hidden, false);
+  assert.equal(openings.textContent, 'Open doors or windows: 1');
+});
+
+test('hides summary chips that the room has no data for', () => {
+  const card = makeSummaryCard(summaryStates());
+  assert.ok(roomChips(card, 1).every((chip) => chip.hidden));
+});
+
+test('updates summary chips in place and localizes them', () => {
+  const states = summaryStates();
+  const card = makeSummaryCard(states, { language: 'el' });
+  const [lights, temperatureChip, , openings] = roomChips(card);
+  const row = rows(card)[0];
+  assert.equal(lights.textContent, 'Φώτα αναμμένα: 1');
+
+  card.hass = {
+    states: {
+      ...states,
+      'light.example_lamp': { ...lamp, state: 'off' },
+      'sensor.example_temperature': { ...summaryTemperature, state: '22' },
+      'binary_sensor.example_door': { ...door, state: 'off' },
+      'binary_sensor.example_window': { ...windowSensor, state: 'on' },
+    },
+    locale: { language: 'el' },
+    formatEntityState: (entity) => (entity.attributes.unit_of_measurement
+      ? `${entity.state} ${entity.attributes.unit_of_measurement}`
+      : entity.state),
+  };
+
+  const updated = roomChips(card);
+  assert.equal(updated[0], lights);
+  assert.equal(updated[1], temperatureChip);
+  assert.equal(updated[3], openings);
+  assert.equal(lights.textContent, 'Φώτα αναμμένα: 0');
+  assert.equal(temperatureChip.textContent, '22 °C');
+  assert.equal(openings.textContent, 'Ανοιχτές πόρτες ή παράθυρα: 1');
+  assert.equal(rows(card)[0], row);
 });
