@@ -1,4 +1,4 @@
-import { cardType, validateConfig } from './config.js';
+import { cardType, validateConfig, validateFloorplan } from './config.js';
 import { HestiaEditor } from './editor.js';
 import { localize } from './localize.js';
 import { onboardingTag } from './onboarding.js';
@@ -74,6 +74,9 @@ class HestiaCard extends HTMLElement {
   #timelineTrack;
   #timelineList;
   #timelineMessage;
+  #floorplan;
+  #floorplanTitle;
+  #floorplanRooms = new Map();
   #states = new Map();
   #summaries = new Map();
 
@@ -98,6 +101,9 @@ class HestiaCard extends HTMLElement {
     this.#config = config;
     this.#timeline = config.timeline === true;
     this.#rooms = config.hestia === undefined ? undefined : validateConfig(config.hestia).rooms;
+    this.#floorplan = config.floorplan === undefined || !this.#rooms?.length
+      ? undefined
+      : validateFloorplan(config.floorplan, this.#rooms);
     this.#render();
   }
 
@@ -110,6 +116,7 @@ class HestiaCard extends HTMLElement {
 
   #updateStates() {
     this.#updateSummaries();
+    this.#updateFloorplan();
     for (const [id, { label, state, icon, toggle, climate }] of this.#states) {
       const entity = this.#hass?.states?.[id];
       const name = entity?.attributes?.friendly_name ?? id;
@@ -205,6 +212,22 @@ class HestiaCard extends HTMLElement {
     }
   }
 
+  #updateFloorplan() {
+    if (this.#floorplanTitle) {
+      this.#floorplanTitle.textContent = localize(this.#hass, 'card.floorplanTitle');
+    }
+    for (const { button, entityIds, name } of this.#floorplanRooms.values()) {
+      const lit = entityIds.some((id) => id.startsWith('light.')
+        && this.#hass?.states?.[id]?.state === 'on');
+      button.classList.toggle('lit', lit);
+      button.setAttribute('aria-label', localize(
+        this.#hass,
+        lit ? 'card.floorplanRoomOn' : 'card.floorplanRoomOff',
+        { name },
+      ));
+    }
+  }
+
   #formatState(entity) {
     if (!entity) return undefined;
     return typeof this.#hass?.formatEntityState === 'function'
@@ -293,6 +316,8 @@ class HestiaCard extends HTMLElement {
   #render() {
     this.#states.clear();
     this.#summaries.clear();
+    this.#floorplanTitle = undefined;
+    this.#floorplanRooms.clear();
     this.#onboarding = undefined;
     this.#timelineRequested = false;
     const style = element('style', `
@@ -339,6 +364,14 @@ class HestiaCard extends HTMLElement {
       .timeline-marker { position: absolute; top: 50%; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; background: var(--primary-color, #03a9f4); }
       .timeline-events { margin: 8px 0 0; padding-left: 18px; color: var(--secondary-text-color, #555); }
       .timeline-empty { margin: 8px 0 0; color: var(--secondary-text-color, #555); }
+      .floorplan { margin-top: 12px; padding: 16px; border: 1px solid var(--divider-color, #ddd); border-radius: var(--ha-card-border-radius, 12px); }
+      .floorplan h2 { margin: 0 0 12px; }
+      .floorplan-canvas { position: relative; aspect-ratio: 3 / 2; border-radius: 8px; overflow: hidden; background: var(--secondary-background-color, #f5f5f5); }
+      .floorplan-image { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+      .floorplan-room { position: absolute; display: grid; place-items: center; padding: 2px; border: 1px solid var(--divider-color, #ddd); border-radius: 6px; background: var(--secondary-background-color, #f5f5f5); background: color-mix(in srgb, var(--card-background-color, #fff) 72%, transparent); color: var(--primary-text-color, #212121); cursor: pointer; }
+      .floorplan-room.lit { border-color: var(--primary-color, #03a9f4); background: var(--primary-color, #03a9f4); background: color-mix(in srgb, var(--primary-color, #03a9f4) 30%, transparent); box-shadow: 0 0 12px 2px var(--primary-color, #03a9f4); }
+      .floorplan-room:focus-visible { outline: 2px solid var(--primary-color, #03a9f4); outline-offset: 2px; }
+      .floorplan-label { max-width: 100%; padding: 1px 6px; border-radius: 999px; background: var(--card-background-color, #fff); font-size: 0.75rem; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
       .empty { display: grid; justify-items: center; gap: 8px; padding: 32px 16px; text-align: center; }
       .empty ha-icon { --mdc-icon-size: 40px; color: var(--secondary-text-color, #555); }
       .empty h2 { margin: 0; }
@@ -445,6 +478,48 @@ class HestiaCard extends HTMLElement {
         rooms.append(section);
       }
       card.append(rooms);
+      if (this.#floorplan && Object.keys(this.#floorplan.rooms).length) {
+        const floorplan = document.createElement('section');
+        floorplan.className = 'floorplan';
+        this.#floorplanTitle = element('h2', localize(this.#hass, 'card.floorplanTitle'));
+        floorplan.append(this.#floorplanTitle);
+        const canvas = document.createElement('div');
+        canvas.className = 'floorplan-canvas';
+        if (this.#floorplan.image) {
+          const image = document.createElement('img');
+          image.className = 'floorplan-image';
+          image.addEventListener('load', () => {
+            // Match the coordinate box to the image so areas are not offset
+            // by letterboxing when the plan is not 3:2.
+            if (image.naturalWidth && image.naturalHeight) {
+              canvas.style.aspectRatio = `${image.naturalWidth} / ${image.naturalHeight}`;
+            }
+          });
+          image.src = this.#floorplan.image;
+          image.alt = '';
+          canvas.append(image);
+        }
+        for (const room of this.#rooms) {
+          const area = this.#floorplan.rooms[room.id];
+          if (!area) continue;
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.className = 'floorplan-room';
+          button.style.left = `${area.x}%`;
+          button.style.top = `${area.y}%`;
+          button.style.width = `${area.width}%`;
+          button.style.height = `${area.height}%`;
+          const label = element('span', room.label);
+          label.className = 'floorplan-label';
+          button.append(label);
+          const target = room.entities.find((id) => id.startsWith('light.')) ?? room.entities[0];
+          if (target) button.addEventListener('click', () => this.#moreInfo(target));
+          canvas.append(button);
+          this.#floorplanRooms.set(room.id, { button, entityIds: room.entities, name: room.label });
+        }
+        floorplan.append(canvas);
+        card.append(floorplan);
+      }
       if (this.#timeline) {
         const timeline = document.createElement('section');
         timeline.className = 'timeline';
