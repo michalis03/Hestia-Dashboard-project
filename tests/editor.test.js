@@ -34,7 +34,10 @@ const hass = {
   },
 };
 
-const emptyConfig = { type: 'custom:hestia-community' };
+// A configured card with no rooms still uses the full editor; a card without a
+// `hestia` key starts in the wizard.
+const emptyConfig = { type: 'custom:hestia-community', hestia: { version: 2, rooms: [] } };
+const newConfig = { type: 'custom:hestia-community' };
 
 function makeEditor(config, hassObject = hass) {
   const editor = document.createElement('hestia-community-editor');
@@ -70,21 +73,50 @@ function collectChanges(editor) {
   return changes;
 }
 
-test('first-time setup saves the devices selected in the discovered rooms', () => {
-  const editor = makeEditor(emptyConfig);
-  const fieldset = field(editor);
-  assert.equal(fieldset.querySelector('legend').textContent, 'Sample room');
-  const boxes = checkboxes(fieldset);
-  assert.equal(boxes.length, 2);
+function press(root, label) {
+  const control = [...root.querySelectorAll('button')]
+    .find((node) => node.textContent === label || node.getAttribute('aria-label') === label);
+  assert.ok(control, `button ${label} exists`);
+  control.click();
+}
+
+test('first-time setup in the editor runs the three-step wizard and emits config-changed', () => {
+  const editor = makeEditor(newConfig);
+  const wizard = editor.querySelector('hestia-community-onboarding');
+  assert.ok(wizard, 'the wizard is rendered');
+  assert.equal(wizard.querySelector('.step').textContent, 'Step 1 of 3');
+  const boxes = [...wizard.querySelectorAll('input[type="checkbox"]')];
+  assert.equal(boxes.length, 1, 'step 1 lists rooms');
+  assert.equal(boxes[0].closest('label').textContent, 'Sample room');
   boxes[0].checked = true;
+  boxes[0].dispatchEvent(new window.Event('change'));
+
   const changes = collectChanges(editor);
-  apply(editor);
+  press(wizard, 'Next');
+  press(wizard, 'Next');
+  press(wizard, 'Apply to this card');
+
   assert.equal(changes.length, 1);
-  assert.deepEqual(changes[0].config.hestia, {
-    version: 2,
-    rooms: [{ id: 'area-room', label: 'Sample room', entities: ['light.example_lamp'] }],
+  assert.deepEqual(changes[0].config, {
+    type: 'custom:hestia-community',
+    hestia: {
+      version: 2,
+      rooms: [{
+        id: 'area-room',
+        label: 'Sample room',
+        entities: ['light.example_lamp', 'sensor.example_temperature'],
+      }],
+    },
   });
-  assert.equal(editor.querySelector('[role="status"]').textContent, 'Setup applied. Save this card to keep it.');
+  assert.equal(wizard.querySelector('[role="status"]').textContent, 'Setup applied. Save this card to keep it.');
+});
+
+test('the editor wizard works for a non-admin, because the dialog owns the save', () => {
+  const editor = makeEditor(newConfig, { ...hass, user: { is_admin: false } });
+  const wizard = editor.querySelector('hestia-community-onboarding');
+  assert.ok(wizard, 'the wizard is rendered');
+  assert.equal(wizard.querySelectorAll('input[type="checkbox"]').length, 1);
+  assert.equal(wizard.querySelector('[role="status"]').textContent, '', 'no administrator-only message');
 });
 
 test('reopening a saved configuration restores names and selections', () => {

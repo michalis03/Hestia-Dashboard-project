@@ -30,7 +30,8 @@ const hass = {
   },
 };
 
-const emptyConfig = { type: 'custom:hestia-community' };
+// Configured with no rooms, so the full editor (not the wizard) is shown.
+const emptyConfig = { type: 'custom:hestia-community', hestia: { version: 2, rooms: [] } };
 
 const savedConfig = {
   type: 'custom:hestia-community',
