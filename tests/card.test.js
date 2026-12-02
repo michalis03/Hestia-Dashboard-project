@@ -465,6 +465,9 @@ test('collapses the rail when the viewport query matches and follows it', () => 
   const listeners = [];
   const original = window.matchMedia;
   window.matchMedia = (query) => {
+    if (query === '(prefers-color-scheme: dark)') {
+      return { matches: false, addEventListener: () => {}, removeEventListener: () => {} };
+    }
     assert.equal(query, '(max-width: 600px)');
     return {
       matches: true,
