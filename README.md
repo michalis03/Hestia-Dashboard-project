@@ -2,6 +2,12 @@
 
 A Home Assistant Lovelace card that organises your devices by room. It groups the entities you choose into room cards, shows their state in Home Assistant's own format (including units), and follows your active theme in light and dark mode.
 
+<!-- ha-marketplace:exclude-start -->
+[![Open your Home Assistant instance and open a repository in the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=michalis03&repository=Hestia-Dashboard-project&category=plugin)
+
+*This repository is not in the Marketplace catalog yet. The link adds it to your own Home Assistant as a custom repository, so you can install the card today.*
+<!-- ha-marketplace:exclude-end -->
+
 ![Synthetic preview of the Hestia card](docs/screenshot.svg)
 
 *Synthetic preview with sample data only — not a screenshot of a live Home Assistant instance.*
@@ -28,6 +34,11 @@ Tapping a row opens Home Assistant's normal more-info dialog. The card has no ru
 
 ## Installation
 
+The Marketplace installs the card from the button on this repository's page. [Marketplace packaging](docs/marketplace.md) explains what it downloads, where the file goes and what it removes on uninstall.
+
+<!-- ha-marketplace:exclude-start -->
+On GitHub, the badge above opens this repository in your own Home Assistant. When the Marketplace does not know the repository yet, it offers to add it as a custom repository; HACS before Home Assistant 2026.11 does the same. You can also install the card by hand.
+
 ### HACS as a custom repository
 
 HACS does not include Hestia Community Edition by default, so add it as a custom repository:
@@ -46,6 +57,7 @@ HACS does not include Hestia Community Edition by default, so add it as a custom
 3. In Home Assistant, open **Settings → Dashboards**, open the menu (three dots) and choose **Resources**.
 4. Add a resource with the URL `/local/hestia-community.js` and the type **JavaScript Module**.
 5. Reload the dashboard in your browser.
+<!-- ha-marketplace:exclude-end -->
 
 ### Add the card
 
