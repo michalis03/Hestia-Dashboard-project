@@ -11,6 +11,8 @@
   "card.climateTarget": "Θερμοκρασία στόχου",
   "card.decreaseTarget": "Μείωση θερμοκρασίας στόχου για {name}",
   "card.increaseTarget": "Αύξηση θερμοκρασίας στόχου για {name}",
+  "card.timelineTitle": "Σήμερα",
+  "card.timelineEmpty": "Δεν υπάρχουν συμβάντα σήμερα.",
   "card.floorplanTitle": "Κάτοψη",
   "card.floorplanRoomOn": "{name}, φώτα αναμμένα",
   "card.floorplanRoomOff": "{name}, φώτα σβηστά",

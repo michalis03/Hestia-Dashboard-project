@@ -122,15 +122,24 @@ export class HestiaEditor extends HTMLElement {
     previewImage.style.width = '100%';
     previewImage.style.height = '100%';
     previewImage.style.objectFit = 'contain';
+    previewImage.addEventListener('load', () => {
+      // Match the coordinate box to the image so placed areas are not offset
+      // by letterboxing when the plan is not 3:2.
+      if (previewImage.naturalWidth && previewImage.naturalHeight) {
+        preview.style.aspectRatio = `${previewImage.naturalWidth} / ${previewImage.naturalHeight}`;
+      }
+    });
     if (this.#image) previewImage.src = this.#image;
     else previewImage.hidden = true;
     preview.append(previewImage);
     imageInput.addEventListener('input', () => {
       this.#image = imageInput.value.trim();
       if (this.#image) {
+        preview.style.aspectRatio = '3 / 2';
         previewImage.src = this.#image;
         previewImage.hidden = false;
       } else {
+        preview.style.aspectRatio = '3 / 2';
         previewImage.removeAttribute('src');
         previewImage.hidden = true;
       }
