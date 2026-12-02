@@ -25,6 +25,7 @@ The Community Edition is licensed under MIT. Preserve the copyright and license 
 - Synthetic-DOM tests cover the optional floor plan: the card draws the saved `/local/` image and the room areas at their percentage positions, grows the coordinate box to the image's own aspect ratio when it loads, glows a room while any of its lights is on, opens more-info for the room's first light, and localizes the labels; the editor restores a saved plan, places a room by clicking the preview, keeps areas inside the plan at the edges, removes a room while keeping the image, refuses an image outside `/local/` and an area naming an unknown room, and localizes its controls; unit tests cover the floor plan layout validation.
 - Unit tests cover floor plan image path validation on the percent-decoded value: encoded and mixed-case `..` traversal, double encoding, a malformed escape sequence and whitespace are rejected, while a plain `/local/` path and an encoded separator that stays inside `/local/` are accepted and stored decoded.
 - Synthetic-DOM tests cover the optional sun theme: the card selects the day, dusk or night palette from the `sun.sun` elevation, switches it in place, keeps the Home Assistant theme when `sun.sun` is missing or unusable, and clears the palette when the option is removed; unit tests cover the phase thresholds and WCAG AA contrast for every text pair in all three palettes.
+- Unit tests cover the release helper: valid and invalid tags, a tag that does not match the `package.json` version, notes extraction for a released version, a missing section and an empty section. With `package.json` at `0.1.0`, `node scripts/release-info.js check-tag v0.1.0` passed, `node scripts/release-info.js check-tag v0.1.1` failed, and `node scripts/release-info.js notes` printed the `[0.1.0]` section.
 
 ## Pending
 
@@ -55,5 +56,9 @@ The day timeline has not been checked against a live Home Assistant instance or 
 The floor plan has not been checked in a live Home Assistant installation or with a real uploaded image; its click-to-place interaction has only been exercised in a synthetic DOM.
 
 The sun theme has not been viewed in a live Home Assistant installation or a real browser; its contrast is computed from the palette values rather than measured on screen.
+
+The release workflow in `.github/workflows/release.yml` has not run on GitHub Actions. No `v0.1.0` tag or GitHub release exists yet, so its checks, its tag-to-`package.json` verification and the `hestia-community.js` release asset have not been observed end to end.
+
+The HACS validation step in CI is non-blocking until the first release exists. HACS expects `hestia-community.js` as a release asset and `dist/` is not committed, so that step cannot be relied on until v0.1.0 is published.
 
 [Home Assistant custom card documentation](https://contributors.home-assistant.io/frontend/custom-ui/card/) · [Marketplace dashboard packaging](https://contributors.home-assistant.io/marketplace/guides/dashboard/)
