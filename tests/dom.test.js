@@ -118,10 +118,15 @@ test('builds a fragment with the expected children', () => {
   assert.equal(parent.textContent, 'AB');
 });
 
-test('refuses event handler attributes and converts them to listeners', () => {
+test('refuses event handler attributes in any case and converts them to listeners', () => {
   assert.throws(() => h('button', { attrs: { onclick: 'alert(1)' } }), TypeError);
   assert.throws(() => h('button', { onclick: 'alert(1)' }), TypeError);
   assert.throws(() => h('button', { 'on mouseover': 'alert(1)' }), TypeError);
+  // HTML lowercases attribute names, so mixed-case keys must be caught too.
+  assert.throws(() => h('button', { attrs: { ONCLICK: 'alert(1)' } }), TypeError);
+  assert.throws(() => h('button', { attrs: { OnClick: 'alert(1)' } }), TypeError);
+  assert.throws(() => h('button', { ONCLICK: 'alert(1)' }), TypeError);
+  assert.throws(() => h('button', { props: { OnClick: 'alert(1)' } }), TypeError);
 
   let clicks = 0;
   const button = h('button', { onclick: () => {
@@ -130,6 +135,23 @@ test('refuses event handler attributes and converts them to listeners', () => {
   assert.equal(button.getAttribute('onclick'), null);
   button.click();
   assert.equal(clicks, 1);
+
+  let mixedClicks = 0;
+  const mixed = h('button', { OnClick: () => {
+    mixedClicks += 1;
+  } });
+  assert.equal(mixed.getAttribute('OnClick'), null);
+  assert.equal(mixed.getAttribute('onclick'), null);
+  mixed.click();
+  assert.equal(mixedClicks, 1);
+
+  let propClicks = 0;
+  const viaProps = h('button', { props: { ONCLICK: () => {
+    propClicks += 1;
+  } } });
+  assert.equal(viaProps.getAttribute('ONCLICK'), null);
+  viaProps.click();
+  assert.equal(propClicks, 1);
 });
 
 test('creates SVG elements in the SVG namespace', () => {

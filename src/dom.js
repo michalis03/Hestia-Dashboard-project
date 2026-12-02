@@ -60,8 +60,10 @@ function hasElementApi(value) {
     && typeof value.append === 'function';
 }
 
+// HTML attribute names are case-insensitive, so `ONCLICK` in `attrs` would
+// otherwise reach setAttribute and become a real `onclick` attribute.
 function isListenerKey(key) {
-  return key.length > 2 && key.startsWith('on');
+  return key.length > 2 && key.slice(0, 2).toLowerCase() === 'on';
 }
 
 function eventNameFor(key) {
