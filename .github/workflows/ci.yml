@@ -15,6 +15,11 @@ jobs:
       - run: npm test
       - run: npm audit
       - run: npm run build
-      - run: |
+      - name: Check the bundle
+        run: |
           node --check dist/hestia-community.js
           node -e 'const f = require("./hacs.json").filename; if (!require("node:fs").statSync("dist/" + f).size) process.exit(1)'
+      - name: HACS validation
+        uses: hacs/action@main
+        with:
+          category: plugin
