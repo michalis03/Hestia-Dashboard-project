@@ -138,7 +138,7 @@ Each room area has four percentage values relative to the plan, so it scales wit
 
 Clicking an area opens more-info for the room's first light, or its first entity when the room has no light. The graphical editor can set the image and place room areas by clicking the preview.
 
-Schema version 3, which the app uses, is documented here as each milestone lands. Until then this reference describes what is shipping.
+Schema version 3, which the app will use, is documented here as each milestone lands. Until then this reference describes what is shipping.
 
 ### Example
 
