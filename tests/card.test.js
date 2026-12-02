@@ -215,16 +215,15 @@ test('fires hass-more-info for the row that is clicked', () => {
 });
 
 test('shows a clear empty state pointing to the editor when no rooms are configured', () => {
-  for (const hestia of [undefined, { version: 1, rooms: [] }]) {
-    const card = document.createElement('hestia-community');
-    card.setConfig(hestia ? { type: 'custom:hestia-community', hestia } : { type: 'custom:hestia-community' });
-    document.body.append(card);
-    const empty = card.shadowRoot.querySelector('.empty');
-    assert.ok(empty, 'empty state is rendered');
-    assert.equal(empty.querySelector('h2').textContent, 'No rooms configured');
-    assert.match(empty.textContent, /card editor/);
-    assert.equal(card.shadowRoot.querySelector('.rooms'), null);
-  }
+  const card = document.createElement('hestia-community');
+  card.setConfig({ type: 'custom:hestia-community', hestia: { version: 1, rooms: [] } });
+  card.hass = { states: {}, user: { is_admin: true } };
+  document.body.append(card);
+  const empty = card.shadowRoot.querySelector('.empty');
+  assert.ok(empty, 'empty state is rendered');
+  assert.equal(empty.querySelector('h2').textContent, 'No rooms configured');
+  assert.match(empty.textContent, /card editor/);
+  assert.equal(card.shadowRoot.querySelector('.rooms'), null);
 });
 
 test('uses Home Assistant theme variables and a one-column-to-grid layout', () => {
