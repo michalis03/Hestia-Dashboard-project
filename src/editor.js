@@ -1,4 +1,4 @@
-import { cardType, validateConfig } from './config.js';
+import { cardType, validateConfig, validateFloorplan } from './config.js';
 import { discoverRooms } from './discovery.js';
 import { localize } from './localize.js';
 
@@ -10,10 +10,15 @@ function button(label, action) {
   return control;
 }
 
+const round = (value) => Math.round(value * 100) / 100;
+
 export class HestiaEditor extends HTMLElement {
   #config;
   #hass;
   #status;
+  #areas = new Map();
+  #placing;
+  #image = '';
 
   setConfig(config) {
     this.#config = config;
@@ -47,6 +52,19 @@ export class HestiaEditor extends HTMLElement {
       return;
     }
 
+    let savedFloorplan;
+    try {
+      savedFloorplan = this.#config.floorplan === undefined
+        ? undefined
+        : validateFloorplan(this.#config.floorplan, saved?.rooms ?? []);
+    } catch (error) {
+      this.#status.textContent = localize(this.#hass, 'editor.invalidConfig', { error: error.message });
+      return;
+    }
+    this.#areas = new Map(Object.entries(savedFloorplan?.rooms ?? {}));
+    this.#placing = undefined;
+    this.#image = savedFloorplan?.image ?? '';
+
     const discovered = discoverRooms(this.#hass);
     const previous = new Map(saved?.rooms.map((room) => [room.id, room]));
     const assigned = new Set(saved?.rooms.flatMap((room) => room.entities));
@@ -71,9 +89,75 @@ export class HestiaEditor extends HTMLElement {
       if (!ordered.has(id)) ordered.set(id, room);
     }
 
+    const labels = new Map([...ordered.values()].map((room) => [room.id, room.label]));
+    const placeButtons = new Map();
+    const floorplan = document.createElement('div');
+    floorplan.className = 'floorplan';
+    const layoutHeading = document.createElement('h4');
+    layoutHeading.textContent = localize(this.#hass, 'editor.floorplanTitle');
+    const layoutGuidance = document.createElement('p');
+    layoutGuidance.textContent = localize(this.#hass, 'editor.floorplanBody');
+    const imageLabel = document.createElement('label');
+    imageLabel.textContent = `${localize(this.#hass, 'editor.floorplanImageLabel')} `;
+    const imageInput = document.createElement('input');
+    imageInput.type = 'text';
+    imageInput.value = this.#image;
+    imageInput.placeholder = '/local/floorplan.png';
+    imageInput.maxLength = 2048;
+    imageLabel.append(imageInput);
+    const hint = document.createElement('p');
+    hint.className = 'floorplan-hint';
+    hint.hidden = true;
+    const preview = document.createElement('div');
+    preview.className = 'floorplan-preview';
+    preview.style.position = 'relative';
+    preview.style.aspectRatio = '3 / 2';
+    preview.style.background = 'var(--secondary-background-color, #f5f5f5)';
+    preview.style.borderRadius = '8px';
+    preview.style.overflow = 'hidden';
+    const previewImage = document.createElement('img');
+    previewImage.alt = '';
+    previewImage.style.position = 'absolute';
+    previewImage.style.inset = '0';
+    previewImage.style.width = '100%';
+    previewImage.style.height = '100%';
+    previewImage.style.objectFit = 'contain';
+    if (this.#image) previewImage.src = this.#image;
+    else previewImage.hidden = true;
+    preview.append(previewImage);
+    imageInput.addEventListener('input', () => {
+      this.#image = imageInput.value.trim();
+      if (this.#image) {
+        previewImage.src = this.#image;
+        previewImage.hidden = false;
+      } else {
+        previewImage.removeAttribute('src');
+        previewImage.hidden = true;
+      }
+    });
+    preview.addEventListener('click', (event) => {
+      const roomId = this.#placing;
+      if (!roomId) return;
+      const rect = preview.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      const width = 22;
+      const height = 16;
+      const x = ((event.clientX - rect.left) / rect.width) * 100;
+      const y = ((event.clientY - rect.top) / rect.height) * 100;
+      this.#areas.set(roomId, {
+        x: round(Math.min(Math.max(x - width / 2, 0), 100 - width)),
+        y: round(Math.min(Math.max(y - height / 2, 0), 100 - height)),
+        width,
+        height,
+      });
+      this.#placing = undefined;
+      this.#drawFloorplan(preview, hint, placeButtons, labels);
+    });
+    floorplan.append(layoutHeading, layoutGuidance, imageLabel, hint, preview);
+
     const fields = document.createElement('div');
     fields.className = 'fields';
-    this.append(button(localize(this.#hass, 'editor.refresh'), () => this.#render()), fields);
+    this.append(button(localize(this.#hass, 'editor.refresh'), () => this.#render()), floorplan, fields);
     const readRoom = new Map();
     for (const room of ordered.values()) {
       const group = document.createElement('fieldset');
@@ -87,7 +171,13 @@ export class HestiaEditor extends HTMLElement {
       up.setAttribute('aria-label', localize(this.#hass, 'editor.moveUp', { room: room.label }));
       const down = button('↓', () => this.#moveRoom(group, 1));
       down.setAttribute('aria-label', localize(this.#hass, 'editor.moveDown', { room: room.label }));
-      controls.append(up, down);
+      const place = button('⌖', () => {
+        if (this.#areas.has(room.id)) this.#areas.delete(room.id);
+        else this.#placing = room.id;
+        this.#drawFloorplan(preview, hint, placeButtons, labels);
+      });
+      placeButtons.set(room.id, { button: place, label: room.label });
+      controls.append(up, down, place);
 
       const name = document.createElement('input');
       name.type = 'text';
@@ -125,6 +215,7 @@ export class HestiaEditor extends HTMLElement {
       });
     }
     this.#updateMoveButtons(fields);
+    this.#drawFloorplan(preview, hint, placeButtons, labels);
     if (!offered.size) this.#status.textContent = localize(this.#hass, 'editor.noDevices');
     this.append(button(localize(this.#hass, 'editor.apply'), () => {
       try {
@@ -132,9 +223,21 @@ export class HestiaEditor extends HTMLElement {
           .map((group) => readRoom.get(group)())
           .filter(({ entities }) => entities.length);
         const hestia = validateConfig({ version: 2, rooms });
+        const imagePath = imageInput.value.trim();
+        const areas = [...this.#areas.entries()]
+          .filter(([id]) => rooms.some((room) => room.id === id));
+        const next = { ...this.#config, type: cardType, hestia };
+        if (imagePath || areas.length) {
+          next.floorplan = validateFloorplan({
+            ...(imagePath ? { image: imagePath } : {}),
+            rooms: Object.fromEntries(areas),
+          }, rooms);
+        } else {
+          delete next.floorplan;
+        }
         this.#status.textContent = localize(this.#hass, 'editor.applied');
         this.dispatchEvent(new CustomEvent('config-changed', {
-          detail: { config: { ...this.#config, type: cardType, hestia } },
+          detail: { config: next },
           bubbles: true,
           composed: true,
         }));
@@ -142,6 +245,46 @@ export class HestiaEditor extends HTMLElement {
         this.#status.textContent = error.message;
       }
     }));
+  }
+
+  #drawFloorplan(preview, hint, placeButtons, labels) {
+    for (const box of [...preview.querySelectorAll('.floorplan-room')]) box.remove();
+    for (const [id, area] of this.#areas) {
+      const box = document.createElement('div');
+      box.className = 'floorplan-room';
+      box.style.position = 'absolute';
+      box.style.left = `${area.x}%`;
+      box.style.top = `${area.y}%`;
+      box.style.width = `${area.width}%`;
+      box.style.height = `${area.height}%`;
+      box.style.display = 'grid';
+      box.style.placeItems = 'center';
+      box.style.border = '1px solid var(--primary-color, #03a9f4)';
+      box.style.borderRadius = '6px';
+      box.style.background = 'color-mix(in srgb, var(--primary-color, #03a9f4) 20%, transparent)';
+      box.style.fontSize = '0.75rem';
+      box.style.overflow = 'hidden';
+      box.textContent = labels.get(id) ?? id;
+      preview.append(box);
+    }
+    for (const [id, { button: place, label }] of placeButtons) {
+      const placed = this.#areas.has(id);
+      place.textContent = placed ? '✕' : '⌖';
+      place.setAttribute('aria-label', localize(
+        this.#hass,
+        placed ? 'editor.removeFromPlan' : 'editor.placeOnPlan',
+        { room: label },
+      ));
+    }
+    if (this.#placing) {
+      hint.textContent = localize(this.#hass, 'editor.placeHint', {
+        room: labels.get(this.#placing) ?? this.#placing,
+      });
+      hint.hidden = false;
+    } else {
+      hint.textContent = '';
+      hint.hidden = true;
+    }
   }
 
   // Moving a fieldset keeps every input value, so unapplied edits survive.
