@@ -83,6 +83,23 @@ test('restores a saved floor plan image and room areas', () => {
   assert.equal(placeButton(editor).getAttribute('aria-label'), 'Remove Sample room from the floor plan');
 });
 
+test('matches the preview box to a non-3:2 image and resets on path changes', () => {
+  const editor = makeEditor(savedConfig);
+  const preview = prepend(editor);
+  assert.equal(preview.style.aspectRatio, '3 / 2');
+
+  const image = preview.querySelector('img');
+  Object.defineProperty(image, 'naturalWidth', { value: 1200 });
+  Object.defineProperty(image, 'naturalHeight', { value: 900 });
+  image.dispatchEvent(new window.Event('load'));
+  assert.equal(preview.style.aspectRatio, '1200 / 900');
+
+  const input = editor.querySelector('.floorplan input[type="text"]');
+  input.value = '/local/other.png';
+  input.dispatchEvent(new window.Event('input'));
+  assert.equal(preview.style.aspectRatio, '3 / 2');
+});
+
 test('places a room by clicking the preview and saves the percentages', () => {
   const editor = makeEditor(emptyConfig);
   const group = editor.querySelector('fieldset');

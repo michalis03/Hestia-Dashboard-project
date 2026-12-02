@@ -85,6 +85,21 @@ test('renders the plan image and room areas at their saved positions', () => {
   assert.equal(areas[1].style.left, '50%');
 });
 
+test('matches the coordinate box to a non-3:2 image', () => {
+  const card = makeCard({ ...base, floorplan });
+  const canvas = card.shadowRoot.querySelector('.floorplan-canvas');
+  const image = canvas.querySelector('img');
+  assert.match(card.shadowRoot.querySelector('style').textContent, /aspect-ratio: 3 \/ 2/);
+  assert.equal(canvas.style.aspectRatio, '');
+
+  Object.defineProperty(image, 'naturalWidth', { value: 1600 });
+  Object.defineProperty(image, 'naturalHeight', { value: 900 });
+  image.dispatchEvent(new window.Event('load'));
+
+  assert.equal(canvas.style.aspectRatio, '1600 / 900');
+  assert.equal(canvas.querySelectorAll('.floorplan-room').length, 2);
+});
+
 test('renders a layout without an image', () => {
   const card = makeCard({ ...base, floorplan: { rooms: floorplan.rooms } });
   const section = card.shadowRoot.querySelector('.floorplan');
