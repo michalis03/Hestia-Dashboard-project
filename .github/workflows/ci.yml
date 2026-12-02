@@ -20,9 +20,6 @@ jobs:
           node --check dist/hestia-community.js
           node -e 'const f = require("./hacs.json").filename; if (!require("node:fs").statSync("dist/" + f).size) process.exit(1)'
       - name: HACS validation
-        # Non-blocking until v0.1.0 is published: HACS needs hestia-community.js
-        # as a release asset (dist/ is not committed). Remove after the first release.
-        continue-on-error: true
         uses: hacs/action@main
         with:
           category: plugin
