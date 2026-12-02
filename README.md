@@ -1,16 +1,153 @@
 # Hestia Community Edition
 
-**Work in progress.** Marketplace and HACS installation are pending verification.
+A Home Assistant Lovelace card that organises your devices by room. It groups the entities you choose into room cards, shows their state in Home Assistant's own format (including units), and follows your active theme in light and dark mode.
 
-A Home Assistant dashboard card for organizing devices by room. This development snapshot covers discovery, selection, room display names and a responsive room overview. The card uses the authenticated Home Assistant context and requires no token entry.
+![Synthetic preview of the Hestia card](docs/screenshot.svg)
 
-## Local development
+*Synthetic preview with sample data only — not a screenshot of a live Home Assistant instance.*
 
-Run `npm ci`, `npm test` and `npm run build` with Node.js 22 or newer. The build produces `dist/hestia-community.js`. See [validation and publication status](docs/validation.md).
+## What it is
 
-On a disposable Home Assistant installation, place the bundle under `config/www` and add it as a JavaScript module resource. Add the Hestia Community Edition card, edit it, select devices and room labels, click **Apply setup**, and use Home Assistant’s **Save** action. The room selection lives in the card’s Lovelace configuration. [Example card configuration](examples/card.yaml)
+Hestia Community Edition is a custom card for Home Assistant dashboards. Add it to a dashboard, pick the devices you want, and give each room a name. The card then shows one section per room with:
 
-The planned public package will distribute the bundle as a Marketplace and legacy HACS release asset. Installation through those channels is pending verification. The flow currently runs in the Lovelace card editor. The full onboarding wizard, floor-plan editor, optional feature modules and release workflow remain in development.
+- the entity name, icon and formatted state, with units where Home Assistant provides them;
+- a quick toggle for lights, switches, fans and input booleans;
+- target-temperature controls for climate entities;
+- summary chips for lights that are on, temperature, humidity and open doors or windows;
+- an optional "Today" timeline of logbook events for the configured entities;
+- an optional sun-following theme that warms the colours by day, shifts to dusk tones around sunset and uses a deep night palette after dark.
+
+Tapping a row opens Home Assistant's normal more-info dialog. The card has no runtime dependencies and is distributed as a single JavaScript file, `dist/hestia-community.js`.
+
+## Requirements
+
+- Home Assistant with a Lovelace dashboard.
+- A modern browser.
+- Administrator access to add a dashboard resource. The card itself works for any user who can see the dashboard.
+
+## Installation
+
+### HACS as a custom repository
+
+HACS does not include Hestia Community Edition by default, so add it as a custom repository:
+
+1. Open **HACS** in Home Assistant.
+2. Open the menu (three dots) and choose **Custom repositories**.
+3. Enter `https://github.com/michalis03/Hestia-Dashboard-project` as the repository and choose **Lovelace** (or **Dashboard**) as the category, then add it.
+4. Search HACS for **Hestia Community Edition** and download it.
+5. Make sure HACS added the dashboard resource. It should point at `/hacsfiles/Hestia-Dashboard-project/hestia-community.js` with the type **JavaScript Module**. If it did not, add that resource by hand (see below).
+6. Reload the dashboard in your browser.
+
+### Manual installation
+
+1. Download `hestia-community.js` from the latest [GitHub release](https://github.com/michalis03/Hestia-Dashboard-project/releases). Until the first release is published, build it from source as described in [CONTRIBUTING.md](CONTRIBUTING.md).
+2. Copy the file into your Home Assistant configuration folder, for example `config/www/hestia-community.js` (create the `www` folder if it does not exist).
+3. In Home Assistant, open **Settings → Dashboards**, open the menu (three dots) and choose **Resources**.
+4. Add a resource with the URL `/local/hestia-community.js` and the type **JavaScript Module**.
+5. Reload the dashboard in your browser.
+
+### Add the card
+
+1. Open a dashboard, choose **Edit dashboard**, then **Add card**.
+2. Search for **Hestia Community Edition** and add it.
+3. Use the card editor to select devices by room, or open the code editor and paste a configuration from the reference below.
+
+## Configuration reference
+
+The `hestia` schema below is written from `src/config.js`; the card-level options are read by the card itself. Unknown fields, duplicate room IDs and duplicate entity IDs are rejected, and the card editor reports the validation error.
+
+### Card options
+
+| Field | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `type` | string | yes | — | Must be `custom:hestia-community`. |
+| `hestia` | object | yes | — | The Hestia configuration. When it is omitted on a fresh card, the first-run onboarding wizard appears instead. |
+| `timeline` | boolean | no | `false` | Show the optional "Today" timeline under the rooms. |
+| `theme` | string | no | none | Set to `sun` to follow `sun.sun` with a day, dusk and night palette. Any other value leaves your Home Assistant theme in charge. |
+
+### `hestia` object
+
+| Field | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `version` | number | yes | — | Schema version. Accepts `1` or `2`. Version 1 configurations are migrated to version 2 in memory. |
+| `rooms` | array | yes | — | The rooms to show. May be an empty list. |
+
+### Room object
+
+| Field | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `id` | string | yes | — | Unique room ID matching `^[a-z][a-z0-9_-]{0,99}$`, for example `sample-room`. |
+| `label` | string | yes | — | Display name for the room, 1 to 100 characters, for example `Sample room`. |
+| `entities` | array of strings | yes | — | Entity IDs in the form `domain.object_id`. Each entity may appear in only one room. May be an empty list. |
+| `icon` | string | no | none | Optional room icon such as `mdi:sofa`. Lowercase letters, digits and hyphens only. |
+
+### Example
+
+```yaml
+type: custom:hestia-community
+timeline: false
+hestia:
+  version: 2
+  rooms:
+    - id: sample-room
+      label: Sample room
+      entities:
+        - light.example_lamp
+        - sensor.example_temperature
+        - binary_sensor.example_door
+    - id: sample-kitchen
+      label: Sample kitchen
+      icon: mdi:silverware-fork-knife
+      entities:
+        - light.example_ceiling
+        - switch.example_kettle
+```
+
+Entity IDs, room names and values in this README are invented examples. Use your own entities from **Settings → Devices & services → Entities**.
+
+## Troubleshooting
+
+### The card does not change after an update
+
+Browsers cache dashboard resources. Do a hard refresh: `Ctrl`+`Shift`+`R` on Windows and Linux, or `Cmd`+`Shift`+`R` on macOS. If the old version is still served, open **Settings → Dashboards → Resources**, check the resource URL, and reload the page.
+
+### "Custom element doesn't exist: hestia-community"
+
+The resource is missing, or it is registered with the wrong URL or type.
+
+- Open **Settings → Dashboards → Resources** and check that the resource is `/hacsfiles/Hestia-Dashboard-project/hestia-community.js` (HACS) or `/local/hestia-community.js` (manual).
+- The type must be **JavaScript Module**.
+- For a manual install, confirm that the file is at `config/www/hestia-community.js` and that `www` is Home Assistant's `www` folder.
+- Check the browser console (**F12 → Console**) for a 404 or a JavaScript error, then hard refresh.
+
+### The card is not in the "Add card" picker
+
+The module did not load. Check the resource as above and hard refresh. If the console shows a 404, the file name or folder is wrong.
+
+### The card says "No rooms configured"
+
+The card is installed but has no rooms yet. Open the card editor and select devices by room, or paste a configuration from the reference above. On a brand-new card with no `hestia` key, the onboarding wizard appears instead.
+
+### A row says "Missing entity"
+
+The entity ID in the configuration is not present in Home Assistant, for example because it was renamed or removed. Correct the ID in the card configuration, or remove it from the room.
+
+### A configuration error is shown
+
+The card rejected the configuration. Compare it with the [configuration reference](#configuration-reference); unknown fields are rejected, and room and entity IDs must be unique.
+
+## Reporting a bug
+
+Use the GitHub issue forms:
+
+- [Report a bug](https://github.com/michalis03/Hestia-Dashboard-project/issues/new?template=bug_report.yml)
+- [Request a feature](https://github.com/michalis03/Hestia-Dashboard-project/issues/new?template=feature_request.yml)
+
+The bug form asks for your Home Assistant version, Hestia version, browser and card configuration. Remove personal data first: replace real entity IDs, room names and addresses with examples such as `light.example_lamp` and `Sample room`, and never paste tokens or passwords. For a security issue, follow [SECURITY.md](SECURITY.md) instead of opening a public issue.
+
+## Development
+
+Developer setup, tests and pull request rules are in [CONTRIBUTING.md](CONTRIBUTING.md). What has and has not been verified is in [validation and publication status](docs/validation.md).
 
 ## License
 
