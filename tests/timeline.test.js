@@ -95,6 +95,49 @@ test('loads today\'s logbook events for the configured entities', async () => {
   assert.ok(positions.every((position) => position.endsWith('%')));
 });
 
+test('converts Unix-second logbook times, sorts them and positions the markers', async () => {
+  const start = new Date();
+  start.setHours(0, 0, 0, 0);
+  const elapsed = Date.now() - start.getTime();
+  const at = (fraction) => new Date(start.getTime() + Math.round(elapsed * fraction));
+  const early = at(0.3);
+  const middle = at(0.6);
+  const late = at(0.9);
+  const before = Date.now();
+  const card = makeCard(true, {
+    states: states(),
+    callWS: () => Promise.resolve([
+      { when: middle.getTime() / 1000, entity_id: 'binary_sensor.example_door', state: 'on' },
+      { when: 'not-a-date', entity_id: 'light.example_lamp', state: 'on' },
+      { when: early.getTime() / 1000, entity_id: 'light.example_lamp', state: 'on' },
+      { when: late.toISOString(), entity_id: 'light.example_lamp', state: 'off' },
+    ]),
+  });
+  const after = Date.now();
+  await flush();
+
+  const section = card.shadowRoot.querySelector('.timeline');
+  const markers = [...section.querySelectorAll('.timeline-marker')];
+  assert.equal(markers.length, 3, 'the event with an invalid date is dropped');
+  const time = (date) => date.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+  const items = [...section.querySelectorAll('.timeline-events li')].map((item) => item.textContent);
+  assert.deepEqual(items, [
+    `${time(early)} · Example lamp · on`,
+    `${time(middle)} · Example door · on`,
+    `${time(late)} · Example lamp · off`,
+  ]);
+  assert.deepEqual(markers.map((marker) => marker.title), items);
+
+  const position = (date, now) => ((date.getTime() - start.getTime()) / (now - start.getTime())) * 100;
+  const positions = markers.map((marker) => Number.parseFloat(marker.style.left));
+  [early, middle, late].forEach((date, index) => {
+    assert.ok(positions[index] > position(date, before) - 0.01, `marker ${index} is not too far left`);
+    assert.ok(positions[index] < position(date, after) + 0.01, `marker ${index} is not too far right`);
+  });
+  assert.ok(positions.every((value) => value > 0), 'no marker is pinned to January 1970');
+  assert.ok(positions[0] < positions[1] && positions[1] < positions[2]);
+});
+
 test('asks for the logbook only once while hass keeps updating', async () => {
   const calls = [];
   const hass = {
