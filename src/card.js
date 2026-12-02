@@ -231,6 +231,7 @@ class HestiaCard extends HTMLElement {
     this.#timelineRequested = true;
     this.#timelineTitle.textContent = localize(this.#hass, 'card.timelineTitle');
 
+    const list = this.#timelineList;
     const start = new Date();
     start.setHours(0, 0, 0, 0);
     const end = new Date();
@@ -241,11 +242,14 @@ class HestiaCard extends HTMLElement {
         end_time: end.toISOString(),
         entity_ids: entityIds,
       });
+      // The card was re-rendered while the request was running, so the
+      // replacement render starts its own request.
+      if (list !== this.#timelineList) return;
       this.#renderTimeline(start, end, Array.isArray(events) ? events : []);
     } catch {
       // Older Home Assistant versions or a restricted connection: keep the
       // module empty instead of failing the card.
-      this.#timelineRequested = false;
+      if (list === this.#timelineList) this.#timelineRequested = false;
     }
   }
 

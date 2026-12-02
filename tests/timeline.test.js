@@ -111,6 +111,29 @@ test('asks for the logbook only once while hass keeps updating', async () => {
   assert.equal(calls.length, 1);
 });
 
+test('ignores a response from a render that has been replaced', async () => {
+  const resolvers = [];
+  const calls = [];
+  const hass = {
+    states: states(),
+    callWS: (...args) => {
+      calls.push(args);
+      return new Promise((resolve) => resolvers.push(resolve));
+    },
+  };
+  const card = makeCard(true, hass);
+  card.setConfig({ ...config, timeline: true });
+  assert.equal(calls.length, 2);
+
+  resolvers[0](events());
+  await flush();
+  assert.equal(card.shadowRoot.querySelectorAll('.timeline-marker').length, 0);
+
+  resolvers[1](events());
+  await flush();
+  assert.equal(card.shadowRoot.querySelectorAll('.timeline-marker').length, 3);
+});
+
 test('shows an empty message when there are no events today', async () => {
   const card = makeCard(true, { states: states(), callWS: () => Promise.resolve([]) });
   await flush();
