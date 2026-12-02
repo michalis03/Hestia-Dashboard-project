@@ -1,6 +1,8 @@
 # Hestia Community Edition
 
-A Home Assistant Lovelace card that organises your devices by room. It groups the entities you choose into room cards, shows their state in Home Assistant's own format (including units), and follows your active theme in light and dark mode.
+Hestia is a Home Assistant dashboard app in a single card: the day at a glance, the house as a drawn plan, the climate, the music and the system, all in one card on an ordinary Lovelace dashboard.
+
+The current release is a smaller thing than that: a room-list card that groups your devices by room and shows their state. The full app is the destination, and this README describes it while the milestones land. If you install today, you get the room card described under [What works today](#what-works-today).
 
 <!-- ha-marketplace:exclude-start -->
 [![Open your Home Assistant instance and open a repository in the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=michalis03&repository=Hestia-Dashboard-project&category=plugin)
@@ -14,7 +16,25 @@ A Home Assistant Lovelace card that organises your devices by room. It groups th
 
 ## What it is
 
-Hestia Community Edition is a custom card for Home Assistant dashboards. Add it to a dashboard, pick the devices you want, and give each room a name. The card then shows one section per room with:
+Hestia turns a Home Assistant dashboard into an app. It is one card, added to a panel view and given the whole screen, with a rail on the left and a header across the top.
+
+**The rail** carries Home, House, Climate, Music and System, plus buttons for Assist and Auto. It folds into a compact bar on a phone.
+
+**The header** greets you with your Home Assistant user name, shows a large clock and the date, a weather chip that also reports the temperature inside, and a button that opens Assist.
+
+**Home** is today: a timeline of what happened, a block that frames the day, a "Needs you" list built from what your home actually reports — low batteries, unavailable devices, open doors — moods you have chosen yourself, your shopping list, and optional spoken announcements.
+
+**House** is the drawn plan: walls, room names, the temperature and humidity in each room, and a marker for every device. Tap a light to switch it; hold it for brightness and colour; tap a room to open it. A status strip summarises the house. If you have not drawn a plan yet, Hestia builds a simple one from your areas so it works out of the box, and the editor lets you draw rooms and walls and place devices yourself.
+
+**Climate** shows your climate entities with their controls and plain advice about how the room feels. **Music** controls one player you choose. **System** lists your automations with their next run times, along with backups, updates and network status wherever those entities exist.
+
+**Themes** come in eight: Follow the sky, Match device, Daylight, Dusk, Midnight, Aegean, Olive grove and Graphite. Follow the sky blends day, dusk and night from the real sun, the way the reference app does. The default look is warm paper and terracotta.
+
+Nothing in Hestia is tied to one home. Rooms come from your Home Assistant areas, entities from discovery, and the plan, moods, phrases and choices from your own configuration. With the web-font setting off — which is the default — the card makes no external requests at all.
+
+## What works today
+
+The released versions are the room-list card. Added to a dashboard, it shows one section per room with:
 
 - the entity name, icon and formatted state, with units where Home Assistant provides them;
 - a quick toggle for lights, switches, fans and input booleans;
@@ -26,11 +46,14 @@ Hestia Community Edition is a custom card for Home Assistant dashboards. Add it 
 
 Tapping a row opens Home Assistant's normal more-info dialog. The card has no runtime dependencies and is distributed as a single JavaScript file, `dist/hestia-community.js`.
 
+Existing installations upgrade in place: the card type stays `custom:hestia-community`, and configurations written for the room card are migrated automatically when the app arrives.
+
 ## Requirements
 
 - Home Assistant with a Lovelace dashboard.
 - A modern browser.
 - Administrator access to add a dashboard resource. The card itself works for any user who can see the dashboard.
+- For the full app, a panel view that gives the card the screen.
 
 ## Installation
 
@@ -52,7 +75,7 @@ HACS does not include Hestia Community Edition by default, so add it as a custom
 
 ### Manual installation
 
-1. Download `hestia-community.js` from the latest [GitHub release](https://github.com/michalis03/Hestia-Dashboard-project/releases). Until the first release is published, build it from source as described in [CONTRIBUTING.md](CONTRIBUTING.md).
+1. Download `hestia-community.js` from the latest [GitHub release](https://github.com/michalis03/Hestia-Dashboard-project/releases).
 2. Copy the file into your Home Assistant configuration folder, for example `config/www/hestia-community.js` (create the `www` folder if it does not exist).
 3. In Home Assistant, open **Settings → Dashboards**, open the menu (three dots) and choose **Resources**.
 4. Add a resource with the URL `/local/hestia-community.js` and the type **JavaScript Module**.
@@ -63,7 +86,7 @@ HACS does not include Hestia Community Edition by default, so add it as a custom
 
 1. Open a dashboard, choose **Edit dashboard**, then **Add card**.
 2. Search for **Hestia Community Edition** and add it.
-3. On a fresh card the three-step setup wizard appears. Choose the rooms, choose the devices, then name and order the rooms. Pressing **Apply to this card** saves the setup straight to the dashboard for an administrator, and in the card editor for everyone else. You can also open the code editor and paste a configuration from the reference below.
+3. On a fresh card the setup wizard appears. Choose the rooms, choose the devices, then name and order the rooms. Pressing **Apply to this card** saves the setup straight to the dashboard for an administrator, and in the card editor for everyone else. You can also open the code editor and paste a configuration from the reference below.
 
 ## Configuration reference
 
@@ -115,6 +138,8 @@ Each room area has four percentage values relative to the plan, so it scales wit
 
 Clicking an area opens more-info for the room's first light, or its first entity when the room has no light. The graphical editor can set the image and place room areas by clicking the preview.
 
+Schema version 3, which the app uses, is documented here as each milestone lands. Until then this reference describes what is shipping.
+
 ### Example
 
 ```yaml
@@ -165,7 +190,7 @@ The module did not load. Check the resource as above and hard refresh. If the co
 
 ### The card says "No rooms configured"
 
-The card is installed but has no rooms yet. Open the card editor and apply the setup there, or paste a configuration from the reference above. On a brand-new card with no `hestia` key, the three-step onboarding wizard appears inside the card instead: an administrator can press **Apply to this card** and the card writes the configuration back to the dashboard, and pressing it in the card editor fires the usual `config-changed` event so the edit dialog's **Save** stores it.
+The card is installed but has no rooms yet. Open the card editor and apply the setup there, or paste a configuration from the reference above. On a brand-new card with no `hestia` key, the setup wizard appears inside the card instead: an administrator can press **Apply to this card** and the card writes the configuration back to the dashboard, and pressing it in the card editor fires the usual `config-changed` event so the edit dialog's **Save** stores it.
 
 Two cases still fall back to the editor instructions: a dashboard in YAML mode has no stored configuration to write into, and a direct save only happens when the current view contains exactly one Hestia card without a configuration. Use the card editor in those cases.
 
@@ -188,7 +213,7 @@ The bug form asks for your Home Assistant version, Hestia version, browser and c
 
 ## Development
 
-Developer setup, tests and pull request rules are in [CONTRIBUTING.md](CONTRIBUTING.md). What has and has not been verified is in [validation and publication status](docs/validation.md).
+Developer setup, tests and pull request rules are in [CONTRIBUTING.md](CONTRIBUTING.md). What has and has not been verified is in [validation and publication status](docs/validation.md). The plan for the app is in [the roadmap](docs/roadmap.md).
 
 ## License
 
