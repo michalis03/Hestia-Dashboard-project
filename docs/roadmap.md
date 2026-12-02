@@ -4,7 +4,7 @@ This is the backlog for the public release. Each item becomes one GitHub issue (
 
 ## Release status
 
-v0.1.0 was released on 2026-12-02: [v0.1.0 release](https://github.com/michalis03/Hestia-Dashboard-project/releases/tag/v0.1.0). Every item below whose issue is closed shipped in it.
+v0.1.0 was released on 2026-12-02: [v0.1.0 release](https://github.com/michalis03/Hestia-Dashboard-project/releases/tag/v0.1.0). Every item below whose issue closed before the v0.1.0 release shipped in it; later work is noted with its own pull request.
 
 ## v0.1.0: first public release — released 2026-12-02
 
