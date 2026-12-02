@@ -68,6 +68,12 @@ class HestiaCard extends HTMLElement {
   #rooms;
   #hass;
   #onboarding;
+  #timeline = false;
+  #timelineRequested = false;
+  #timelineTitle;
+  #timelineTrack;
+  #timelineList;
+  #timelineMessage;
   #states = new Map();
   #summaries = new Map();
 
@@ -90,6 +96,7 @@ class HestiaCard extends HTMLElement {
 
   setConfig(config) {
     this.#config = config;
+    this.#timeline = config.timeline === true;
     this.#rooms = config.hestia === undefined ? undefined : validateConfig(config.hestia).rooms;
     this.#render();
   }
@@ -98,6 +105,7 @@ class HestiaCard extends HTMLElement {
     this.#hass = hass;
     if (this.#onboarding) this.#onboarding.hass = hass;
     this.#updateStates();
+    this.#loadTimeline();
   }
 
   #updateStates() {
@@ -216,10 +224,77 @@ class HestiaCard extends HTMLElement {
     this.#hass?.callService('homeassistant', 'toggle', { entity_id: entityId });
   }
 
+  async #loadTimeline() {
+    if (!this.#timeline || this.#timelineRequested || !this.#rooms?.length || !this.#timelineList) return;
+    const entityIds = this.#rooms.flatMap((room) => room.entities);
+    if (!entityIds.length || typeof this.#hass?.callWS !== 'function') return;
+    this.#timelineRequested = true;
+    this.#timelineTitle.textContent = localize(this.#hass, 'card.timelineTitle');
+
+    const list = this.#timelineList;
+    const start = new Date();
+    start.setHours(0, 0, 0, 0);
+    const end = new Date();
+    try {
+      const events = await this.#hass.callWS({
+        type: 'logbook/get_events',
+        start_time: start.toISOString(),
+        end_time: end.toISOString(),
+        entity_ids: entityIds,
+      });
+      // The card was re-rendered while the request was running, so the
+      // replacement render starts its own request.
+      if (list !== this.#timelineList) return;
+      this.#renderTimeline(start, end, Array.isArray(events) ? events : []);
+    } catch {
+      // Older Home Assistant versions or a restricted connection: keep the
+      // module empty instead of failing the card.
+      if (list === this.#timelineList) this.#timelineRequested = false;
+    }
+  }
+
+  #renderTimeline(start, end, events) {
+    this.#timelineTrack.replaceChildren();
+    this.#timelineList.replaceChildren();
+    const span = Math.max(end.getTime() - start.getTime(), 1);
+    const shown = events
+      .filter((event) => event?.entity_id && event.when && event.state !== undefined)
+      .sort((left, right) => new Date(left.when) - new Date(right.when));
+    if (!shown.length) {
+      this.#timelineMessage.textContent = localize(this.#hass, 'card.timelineEmpty');
+      return;
+    }
+    this.#timelineMessage.textContent = '';
+    for (const event of shown) {
+      const when = new Date(event.when);
+      const name = this.#hass?.states?.[event.entity_id]?.attributes?.friendly_name
+        ?? event.name
+        ?? event.entity_id;
+      const position = Math.min(Math.max((when.getTime() - start.getTime()) / span, 0), 1) * 100;
+      const marker = document.createElement('span');
+      marker.className = 'timeline-marker';
+      marker.style.left = `${position}%`;
+      marker.title = `${this.#formatTime(when)} · ${name} · ${event.state}`;
+      this.#timelineTrack.append(marker);
+
+      const item = document.createElement('li');
+      item.textContent = `${this.#formatTime(when)} · ${name} · ${event.state}`;
+      this.#timelineList.append(item);
+    }
+  }
+
+  #formatTime(date) {
+    return date.toLocaleTimeString(this.#hass?.locale?.language ?? undefined, {
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+  }
+
   #render() {
     this.#states.clear();
     this.#summaries.clear();
     this.#onboarding = undefined;
+    this.#timelineRequested = false;
     const style = element('style', `
       :host { display: block; color: var(--primary-text-color, #212121); }
       ha-card {
@@ -258,6 +333,12 @@ class HestiaCard extends HTMLElement {
       .climate-step:disabled { cursor: default; opacity: 0.5; }
       .climate-step:focus-visible { outline: 2px solid var(--primary-color, #03a9f4); outline-offset: 2px; }
       .climate-target { min-width: 3.5em; text-align: center; color: var(--primary-text-color, #212121); white-space: nowrap; }
+      .timeline { margin-top: 12px; padding: 16px; border: 1px solid var(--divider-color, #ddd); border-radius: var(--ha-card-border-radius, 12px); }
+      .timeline h2 { margin: 0; }
+      .timeline-track { position: relative; height: 10px; margin: 12px 0 4px; border-radius: 999px; background: var(--secondary-background-color, #f5f5f5); }
+      .timeline-marker { position: absolute; top: 50%; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; background: var(--primary-color, #03a9f4); }
+      .timeline-events { margin: 8px 0 0; padding-left: 18px; color: var(--secondary-text-color, #555); }
+      .timeline-empty { margin: 8px 0 0; color: var(--secondary-text-color, #555); }
       .empty { display: grid; justify-items: center; gap: 8px; padding: 32px 16px; text-align: center; }
       .empty ha-icon { --mdc-icon-size: 40px; color: var(--secondary-text-color, #555); }
       .empty h2 { margin: 0; }
@@ -364,9 +445,23 @@ class HestiaCard extends HTMLElement {
         rooms.append(section);
       }
       card.append(rooms);
+      if (this.#timeline) {
+        const timeline = document.createElement('section');
+        timeline.className = 'timeline';
+        this.#timelineTitle = element('h2', localize(this.#hass, 'card.timelineTitle'));
+        this.#timelineTrack = document.createElement('div');
+        this.#timelineTrack.className = 'timeline-track';
+        this.#timelineList = document.createElement('ul');
+        this.#timelineList.className = 'timeline-events';
+        this.#timelineMessage = element('p', '');
+        this.#timelineMessage.className = 'timeline-empty';
+        timeline.append(this.#timelineTitle, this.#timelineTrack, this.#timelineList, this.#timelineMessage);
+        card.append(timeline);
+      }
     }
     this.shadowRoot.replaceChildren(style, card);
     this.#updateStates();
+    this.#loadTimeline();
   }
 }
 
