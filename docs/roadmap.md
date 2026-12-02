@@ -4,7 +4,7 @@ This is the backlog for the public release. Each item becomes one GitHub issue (
 
 ## Release status
 
-v0.1.0 was released on 2026-12-02: [v0.1.0 release](https://github.com/michalis03/Hestia-Dashboard-project/releases/tag/v0.1.0). Every item below whose issue is closed shipped in it.
+v0.1.0 was released on 2026-12-02: [v0.1.0 release](https://github.com/michalis03/Hestia-Dashboard-project/releases/tag/v0.1.0). Every item below whose issue closed before the v0.1.0 release shipped in it; later work is noted with its own pull request.
 
 ## v0.1.0: first public release — released 2026-12-02
 
@@ -47,7 +47,7 @@ After every other v0.1.0 item is merged: bump `package.json` to `0.1.0`, write t
 
 ## v0.2.0: richer rooms
 
-Issues #12–#15 shipped in v0.1.0 ahead of their planned milestone. The only remaining open item is #19 (Home Assistant Marketplace packaging).
+This milestone is complete: issues #12–#15 all shipped in v0.1.0. There is no separate v0.2.0 release planned.
 
 ### [issue #12] Room summary chips
 Each room header shows short summaries computed from its entities: how many lights are on, the temperature and humidity if a sensor exists, and open doors or windows from `binary_sensor` device classes.
@@ -63,7 +63,7 @@ Let users reorder rooms in the editor (move up and down buttons, keyboard access
 
 ## v0.3.0: the home at a glance
 
-Issues #16–#18 shipped in v0.1.0 ahead of their planned milestone. The only remaining open item is #19 (Home Assistant Marketplace packaging).
+Issues #16–#18 shipped in v0.1.0 ahead of their planned milestone, and #19 closed with the Marketplace packaging in PR #50. Of #16–#19, the only open item is #49, the catalog submission that needs the maintainer's own account.
 
 ### [issue #16] Day timeline module
 An optional module that shows today's events for the selected entities (lights on and off, doors, presence) on a horizontal timeline, using the Home Assistant history and logbook APIs through `hass.callWS`. Turned off by default.
@@ -75,4 +75,4 @@ An optional module where the user uploads or draws a simple floor plan, places r
 An optional theme that changes the card's colours with `sun.sun`: warm by day, dusk tones at sunset and a deep night palette after dark. It must keep WCAG AA contrast in every phase.
 
 ### [issue #19] Home Assistant Marketplace packaging
-Follow the Home Assistant Marketplace dashboard guide to package the card for the Marketplace, in addition to HACS. Document anything that needs the maintainer's account and label it `needs-maintainer`.
+Follow the Home Assistant Marketplace dashboard guide to package the card for the Marketplace, in addition to HACS. Document anything that needs the maintainer's account and label it `needs-maintainer`. The repository-side packaging shipped in PR #50; the catalog submission is tracked separately in #49.
