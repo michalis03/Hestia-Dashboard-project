@@ -62,19 +62,47 @@ export class HestiaEditor extends HTMLElement {
       offered.set(room.id, { ...room, entities: [...savedEntities, ...candidates] });
     }
 
+    // Rooms keep the saved order, then any newly discovered rooms follow.
+    const ordered = new Map();
+    for (const room of saved?.rooms ?? []) {
+      if (offered.has(room.id)) ordered.set(room.id, offered.get(room.id));
+    }
+    for (const [id, room] of offered) {
+      if (!ordered.has(id)) ordered.set(id, room);
+    }
+
     const fields = document.createElement('div');
+    fields.className = 'fields';
     this.append(button(localize(this.#hass, 'editor.refresh'), () => this.#render()), fields);
-    const readRooms = [];
-    for (const room of offered.values()) {
+    const readRoom = new Map();
+    for (const room of ordered.values()) {
       const group = document.createElement('fieldset');
       const legend = document.createElement('legend');
       legend.textContent = room.label;
       group.append(legend);
+
+      const controls = document.createElement('div');
+      controls.className = 'room-controls';
+      const up = button('↑', () => this.#moveRoom(group, -1));
+      up.setAttribute('aria-label', localize(this.#hass, 'editor.moveUp', { room: room.label }));
+      const down = button('↓', () => this.#moveRoom(group, 1));
+      down.setAttribute('aria-label', localize(this.#hass, 'editor.moveDown', { room: room.label }));
+      controls.append(up, down);
+
       const name = document.createElement('input');
+      name.type = 'text';
       name.value = previous.get(room.id)?.label ?? room.label;
       name.maxLength = 100;
       name.setAttribute('aria-label', localize(this.#hass, 'editor.roomNameLabel', { room: room.label }));
-      group.append(name);
+
+      const icon = document.createElement('input');
+      icon.type = 'text';
+      icon.value = previous.get(room.id)?.icon ?? '';
+      icon.maxLength = 50;
+      icon.placeholder = 'mdi:home';
+      icon.setAttribute('aria-label', localize(this.#hass, 'editor.roomIconLabel', { room: room.label }));
+
+      group.append(controls, name, icon);
       const choices = room.entities.map((entity) => {
         const row = document.createElement('label');
         row.style.display = 'block';
@@ -86,17 +114,24 @@ export class HestiaEditor extends HTMLElement {
         return { id: entity.id, selected };
       });
       fields.append(group);
-      readRooms.push(() => ({
-        id: room.id,
-        label: name.value.trim(),
-        entities: choices.filter(({ selected }) => selected.checked).map(({ id }) => id),
-      }));
+      readRoom.set(group, () => {
+        const chosenIcon = icon.value.trim();
+        return {
+          id: room.id,
+          label: name.value.trim(),
+          entities: choices.filter(({ selected }) => selected.checked).map(({ id }) => id),
+          ...(chosenIcon ? { icon: chosenIcon } : {}),
+        };
+      });
     }
+    this.#updateMoveButtons(fields);
     if (!offered.size) this.#status.textContent = localize(this.#hass, 'editor.noDevices');
     this.append(button(localize(this.#hass, 'editor.apply'), () => {
       try {
-        const hestia = validateConfig({ version: 1, rooms: readRooms.map((read) => read())
-          .filter(({ entities }) => entities.length) });
+        const rooms = [...fields.querySelectorAll('fieldset')]
+          .map((group) => readRoom.get(group)())
+          .filter(({ entities }) => entities.length);
+        const hestia = validateConfig({ version: 2, rooms });
         this.#status.textContent = localize(this.#hass, 'editor.applied');
         this.dispatchEvent(new CustomEvent('config-changed', {
           detail: { config: { ...this.#config, type: cardType, hestia } },
@@ -107,5 +142,26 @@ export class HestiaEditor extends HTMLElement {
         this.#status.textContent = error.message;
       }
     }));
+  }
+
+  // Moving a fieldset keeps every input value, so unapplied edits survive.
+  #moveRoom(group, direction) {
+    const parent = group.parentElement;
+    const siblings = [...parent.children];
+    const index = siblings.indexOf(group);
+    const target = index + direction;
+    if (target < 0 || target >= siblings.length) return;
+    if (direction < 0) parent.insertBefore(group, siblings[target]);
+    else parent.insertBefore(siblings[target], group);
+    this.#updateMoveButtons(parent);
+  }
+
+  #updateMoveButtons(parent) {
+    const groups = [...parent.querySelectorAll('fieldset')];
+    groups.forEach((group, index) => {
+      const [up, down] = group.querySelectorAll('.room-controls button');
+      up.disabled = index === 0;
+      down.disabled = index === groups.length - 1;
+    });
   }
 }
