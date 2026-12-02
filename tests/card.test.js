@@ -203,6 +203,25 @@ test('shows ha-state-icon for present entities and hides it for missing ones', (
   assert.equal(missingRow.querySelector('ha-state-icon').hidden, true);
 });
 
+test('renders a diagnostic entity that the configuration lists explicitly', () => {
+  const card = document.createElement('hestia-community');
+  card.setConfig({
+    type: 'custom:hestia-community',
+    hestia: {
+      version: 1,
+      rooms: [{ id: 'sample-room', label: 'Sample room', entities: ['sensor.example_temperature'] }],
+    },
+  });
+  card.hass = {
+    states: { 'sensor.example_temperature': temperature },
+    entities: { 'sensor.example_temperature': { entity_category: 'diagnostic' } },
+  };
+  document.body.append(card);
+  const [row] = rows(card);
+  assert.equal(row.querySelector('.label').textContent, 'Example temperature');
+  assert.equal(row.querySelector('.state').textContent, '21.5');
+});
+
 test('fires hass-more-info for the row that is clicked', () => {
   const card = makeCard({ states: states(), formatEntityState: (entity) => entity.state });
   const details = collectMoreInfo(card);

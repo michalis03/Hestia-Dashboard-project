@@ -18,6 +18,21 @@ test('discovers entity and device areas in precedence order', () => {
   ]);
 });
 
+test('skips diagnostic and config entities but keeps normal ones in the same area', () => {
+  const rooms = discoverRooms({
+    areas: { sample: { area_id: 'sample', name: 'Sample room' } },
+    entities: {
+      'light.example_lamp': { area_id: 'sample' },
+      'sensor.example_temperature': { area_id: 'sample', entity_category: 'diagnostic' },
+      'switch.example_switch': { area_id: 'sample', entity_category: 'config' },
+    },
+    states: { 'light.example_lamp': {}, 'sensor.example_temperature': {}, 'switch.example_switch': {} },
+  });
+  assert.deepEqual(rooms.map(({ label, entities }) => [label, entities.map((entity) => entity.id)]), [
+    ['Sample room', ['light.example_lamp']],
+  ]);
+});
+
 test('returns no rooms for an empty home', () => {
   assert.deepEqual(discoverRooms({}), []);
 });
