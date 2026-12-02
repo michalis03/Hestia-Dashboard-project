@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { validateConfig } from '../src/config.js';
+import { validateConfig, validateFloorplan } from '../src/config.js';
 
 test('validates a version 1 document and migrates it to version 2', () => {
   const config = { version: 1, rooms: [{ id: 'studio', label: 'Studio', entities: ['light.example'] }] };
@@ -33,4 +33,38 @@ test('accepts a version 2 room icon and rejects anything that is not mdi', () =>
   assert.throws(() => validateConfig({ version: 2, rooms: [
     { id: 'studio', label: 'Studio', entities: ['light.example'], colour: 'red' },
   ] }));
+});
+
+const floorplanRooms = [{ id: 'studio', label: 'Studio', entities: ['light.example'] }];
+
+test('accepts a floor plan layout with an optional local image', () => {
+  const withImage = {
+    image: '/local/floorplan.png',
+    rooms: { studio: { x: 10, y: 20, width: 30, height: 25 } },
+  };
+  assert.deepEqual(validateFloorplan(withImage, floorplanRooms), withImage);
+  assert.deepEqual(
+    validateFloorplan({ rooms: withImage.rooms }, floorplanRooms),
+    { rooms: withImage.rooms },
+  );
+  assert.equal(validateFloorplan(undefined, floorplanRooms), undefined);
+});
+
+test('rejects floor plan areas that leave the plan or name an unknown room', () => {
+  const area = { x: 0, y: 0, width: 10, height: 10 };
+  assert.throws(() => validateFloorplan({ rooms: { kitchen: area } }, floorplanRooms), /configured room/);
+  assert.throws(() => validateFloorplan({ rooms: { studio: { ...area, x: 95, width: 10 } } }, floorplanRooms));
+  assert.throws(() => validateFloorplan({ rooms: { studio: { ...area, y: -1 } } }, floorplanRooms));
+  assert.throws(() => validateFloorplan({ rooms: { studio: { ...area, width: 0 } } }, floorplanRooms));
+  assert.throws(() => validateFloorplan({ rooms: { studio: { x: 0, y: 0 } } }, floorplanRooms));
+  assert.throws(() => validateFloorplan({ rooms: [] }, floorplanRooms));
+  assert.throws(() => validateFloorplan({ rooms: { studio: area }, extra: true }, floorplanRooms));
+});
+
+test('keeps floor plan images inside /local/', () => {
+  const rooms = {};
+  assert.throws(() => validateFloorplan({ image: 'https://example.com/plan.png', rooms }, floorplanRooms), /local/);
+  assert.throws(() => validateFloorplan({ image: '/config/www/plan.png', rooms }, floorplanRooms), /local/);
+  assert.throws(() => validateFloorplan({ image: '/local/../secret.png', rooms }, floorplanRooms), /local/);
+  assert.throws(() => validateFloorplan({ image: '', rooms }, floorplanRooms), /local/);
 });
