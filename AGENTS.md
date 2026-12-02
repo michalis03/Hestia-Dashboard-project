@@ -62,7 +62,7 @@ Update `docs/validation.md` only with things you actually verified. Never mark s
 
 ## Working from the backlog
 
-- `docs/roadmap.md` lists the planned work. If an item has no GitHub issue yet, open one with the same title, the body from the roadmap and the milestone label (`v0.1.0`, `v0.2.0` or `v0.3.0`), then tick it in the roadmap as `[issue #N]`.
+- `docs/roadmap.md` lists the planned work. If an item has no GitHub issue yet, open one with the same title, the body from the roadmap and the milestone label (`v0.4.0`, `v0.5.0` or `v1.0.0`; the older `v0.1.0`–`v0.3.0` labels are finished milestones), then tick it in the roadmap as `[issue #N]`.
 - Pick the lowest-numbered open issue in the earliest milestone that is not labelled `blocked` or `needs-maintainer` and has no open pull request.
 - Decide naming, design and scope questions yourself, choosing the simplest option that fits the roadmap, and explain the choice in the pull request. Use `needs-maintainer` only for things no agent can do: repository settings, the license, `AGENTS.md`, or anything that needs the maintainer's own accounts. Where a roadmap item says to hand something to the maintainer, the Release Manager does it instead unless it needs that kind of access.
 
