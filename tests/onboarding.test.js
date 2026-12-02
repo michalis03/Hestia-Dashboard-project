@@ -145,7 +145,7 @@ test('saves the selected rooms, devices, names and order through config-changed'
     type: 'custom:hestia-community',
     view_layout: { position: 'main' },
     hestia: {
-      version: 1,
+      version: 2,
       rooms: [
         { id: 'area-living', label: 'Sample room', entities: ['light.example_lamp'] },
         { id: 'area-second', label: 'Main room', entities: ['switch.example_switch'] },
