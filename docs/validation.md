@@ -28,6 +28,7 @@ The Community Edition is licensed under MIT. Preserve the copyright and license 
 - Unit tests cover the release helper: valid and invalid tags, a tag that does not match the `package.json` version, notes extraction for a released version, a missing section and an empty section. With `package.json` at `0.1.0`, `node scripts/release-info.js check-tag v0.1.0` passed, `node scripts/release-info.js check-tag v0.1.1` failed, and `node scripts/release-info.js notes` printed the `[0.1.0]` section.
 - The `Release Hestia` workflow ran on the `v0.1.0` tag at `1daa5c0` and every step passed. Its tag check accepted `v0.1.0` against `package.json` 0.1.0, and it published the GitHub release for `v0.1.0` with `hestia-community.js` attached and the `[0.1.0]` changelog section as its notes.
 - The HACS validation step in CI passed on `main` with the released `hestia-community.js` asset present, and it is blocking again now that the release exists.
+- Synthetic-DOM tests cover the three v0.1.1 bug fixes: logbook `when` values in Unix seconds are converted once and then used for sorting, marker positions and the marker and list text, an ISO timestamp still works and an event with an invalid date is dropped; discovery skips `entity_category` `diagnostic` and `config` entities in an area, while a diagnostic entity that a room configuration lists explicitly still renders; and the final onboarding button reads "Apply to this card" with a status message that names the Home Assistant steps needed to save, while the configuration is still emitted as a `config-changed` event. These are fixes verified by tests only; none of the three has been re-tested in a live Home Assistant installation.
 
 ## Pending
 
@@ -60,5 +61,7 @@ The day timeline has not been checked against a live Home Assistant instance or 
 The floor plan has not been checked in a live Home Assistant installation or with a real uploaded image; its click-to-place interaction has only been exercised in a synthetic DOM.
 
 The sun theme has not been viewed in a live Home Assistant installation or a real browser; its contrast is computed from the palette values rather than measured on screen.
+
+The three v0.1.1 bug fixes have not been re-tested in a live Home Assistant installation; the regression tests use synthetic data and a synthetic DOM.
 
 [Home Assistant custom card documentation](https://contributors.home-assistant.io/frontend/custom-ui/card/) · [Marketplace dashboard packaging](https://contributors.home-assistant.io/marketplace/guides/dashboard/)

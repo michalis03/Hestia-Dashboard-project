@@ -235,7 +235,9 @@ export class HestiaOnboarding extends HTMLElement {
       this.#status.textContent = error.message;
       return;
     }
-    this.#status.textContent = localize(this.#hass, 'editor.applied');
+    // A card has no API to save its own dashboard, so this message must not
+    // claim the configuration was kept. It names the step the user takes.
+    this.#status.textContent = localize(this.#hass, 'onboarding.applied');
     this.dispatchEvent(new CustomEvent('config-changed', {
       detail: { config: { ...(this.config ?? {}), type: cardType, hestia } },
       bubbles: true,

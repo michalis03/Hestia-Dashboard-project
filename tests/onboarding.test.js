@@ -138,7 +138,7 @@ test('saves the selected rooms, devices, names and order through config-changed'
   names[0].value = 'Main room';
   names[0].dispatchEvent(new window.Event('input'));
   press(element, 'Move Sample room up');
-  press(element, 'Create dashboard');
+  press(element, 'Apply to this card');
 
   assert.equal(changes.length, 1);
   assert.deepEqual(changes[0].config, {
@@ -152,7 +152,42 @@ test('saves the selected rooms, devices, names and order through config-changed'
       ],
     },
   });
-  assert.equal(element.querySelector('[role="status"]').textContent, 'Setup applied. Save this card to keep it.');
+  assert.match(element.querySelector('[role="status"]').textContent, /open Edit dashboard/);
+});
+
+test('names the next save step because the card cannot save itself', () => {
+  const card = makeCard({ type: 'custom:hestia-community' }, adminHass());
+  const element = wizard(card);
+  check(boxes(element)[0]);
+  press(element, 'Next');
+  press(element, 'Next');
+
+  const labels = [...element.querySelectorAll('.actions button')].map((node) => node.textContent);
+  assert.ok(labels.includes('Apply to this card'), 'the final button says what it does');
+  assert.ok(!labels.includes('Create dashboard'), 'the final button no longer promises a dashboard');
+
+  press(element, 'Apply to this card');
+  const status = element.querySelector('[role="status"]').textContent;
+  assert.match(status, /open Edit dashboard/);
+  assert.match(status, /card's editor|add the card again/);
+  assert.match(status, /press Save/);
+  assert.doesNotMatch(status, /Setup applied\. Save this card/);
+  assert.doesNotMatch(status, /kept|has been saved|is saved/);
+});
+
+test('localizes the apply button and the next step into Greek', () => {
+  const card = makeCard(
+    { type: 'custom:hestia-community' },
+    adminHass({ locale: { language: 'el' } }),
+  );
+  const element = wizard(card);
+  check(boxes(element)[0]);
+  press(element, 'Επόμενο');
+  press(element, 'Επόμενο');
+  press(element, 'Εφαρμογή σε αυτή την κάρτα');
+  const status = element.querySelector('[role="status"]').textContent;
+  assert.match(status, /Επεξεργασία πίνακα ελέγχου/);
+  assert.match(status, /Αποθήκευση/);
 });
 
 test('does not emit a configuration when no device is selected', () => {
@@ -166,11 +201,11 @@ test('does not emit a configuration when no device is selected', () => {
     box.dispatchEvent(new window.Event('change'));
   }
   press(element, 'Next');
-  press(element, 'Create dashboard');
+  press(element, 'Apply to this card');
   assert.equal(changes.length, 0);
   assert.equal(
     element.querySelector('[role="status"]').textContent,
-    'Select at least one device before creating the dashboard.',
+    'Select at least one device before applying it to the card.',
   );
 });
 
