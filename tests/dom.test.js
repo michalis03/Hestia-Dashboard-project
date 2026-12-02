@@ -145,6 +145,14 @@ test('builds an SVG tree from descriptors and inherits the namespace', () => {
   assert.equal(plan.querySelector('g').textContent, 'Sample room');
 });
 
+test('creates an SVG element directly with the expected namespace', () => {
+  const circle = svg('circle', { attrs: { cx: 25, cy: 25, r: 3 } }, 'Sample room');
+  assert.equal(circle.namespaceURI, 'http://www.w3.org/2000/svg');
+  assert.equal(circle.getAttribute('cx'), '25');
+  assert.equal(circle.getAttribute('r'), '3');
+  assert.equal(circle.textContent, 'Sample room');
+});
+
 test('builds an HTML template tree with conditional children', () => {
   const card = template({
     tag: 'section',
