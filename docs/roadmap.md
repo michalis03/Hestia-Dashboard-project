@@ -2,9 +2,15 @@
 
 This is the backlog for the public release. Each item becomes one GitHub issue (see `AGENTS.md`, "Working from the backlog"). When an item has an issue, replace `[ ]` with `[issue #N]`.
 
-## v0.1.0: first public release
+## Release status
+
+v0.1.0 was released on 2026-12-02: [v0.1.0 release](https://github.com/michalis03/Hestia-Dashboard-project/releases/tag/v0.1.0). Every item below whose issue is closed shipped in it.
+
+## v0.1.0: first public release — released 2026-12-02
 
 The goal: anyone can install Hestia through HACS, add the card, pick devices by room and use it daily.
+
+Everything in this section shipped in v0.1.0.
 
 ### [issue #1] Release workflow
 Add a GitHub Actions workflow that runs on tags matching `v*.*.*`. It runs the same checks as CI, fails if the tag doesn't match the `version` in `package.json`, builds `dist/hestia-community.js` and attaches it to a GitHub release with notes taken from `CHANGELOG.md`. Use `permissions: contents: write` for that workflow only. Add `CHANGELOG.md` in Keep a Changelog format. The maintainer creates the tag. The agent only adds the workflow and documents the release steps in `docs/releasing.md`.
@@ -41,6 +47,8 @@ After every other v0.1.0 item is merged: bump `package.json` to `0.1.0`, write t
 
 ## v0.2.0: richer rooms
 
+Issues #12–#15 shipped in v0.1.0 ahead of their planned milestone. The only remaining open item is #19 (Home Assistant Marketplace packaging).
+
 ### [issue #12] Room summary chips
 Each room header shows short summaries computed from its entities: how many lights are on, the temperature and humidity if a sensor exists, and open doors or windows from `binary_sensor` device classes.
 
@@ -54,6 +62,8 @@ When the card has no configuration, show a guided three-step setup inside the ca
 Let users reorder rooms in the editor (move up and down buttons, keyboard accessible) and choose an `mdi:` icon per room. Extend the config schema to `version: 2` with a migration from `version: 1` and tests for the migration.
 
 ## v0.3.0: the home at a glance
+
+Issues #16–#18 shipped in v0.1.0 ahead of their planned milestone. The only remaining open item is #19 (Home Assistant Marketplace packaging).
 
 ### [issue #16] Day timeline module
 An optional module that shows today's events for the selected entities (lights on and off, doors, presence) on a horizontal timeline, using the Home Assistant history and logbook APIs through `hass.callWS`. Turned off by default.
