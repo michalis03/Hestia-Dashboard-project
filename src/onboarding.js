@@ -22,6 +22,13 @@ function button(label, action, className) {
 export class HestiaOnboarding extends HTMLElement {
   // The card's configuration, kept so the saved result keeps unrelated keys.
   config;
+  // `editor` runs inside the card editor, where the edit dialog owns the save
+  // and a `config-changed` event is enough. `card` runs on the dashboard itself.
+  mode = 'card';
+  // Provided by the card for an administrator. It writes the setup to the
+  // dashboard and resolves to `{ ok, config }`. Without it this wizard never
+  // writes anything, so a non-admin cannot trigger a save.
+  save;
 
   #hass;
   #rooms;
@@ -44,7 +51,9 @@ export class HestiaOnboarding extends HTMLElement {
   #render() {
     this.replaceChildren();
     if (!this.#hass) return;
-    if (this.#hass.user?.is_admin !== true) {
+    // The editor's dialog owns the save and works for every user. On the
+    // dashboard only an administrator can write the configuration back.
+    if (this.mode !== 'editor' && this.#hass.user?.is_admin !== true) {
       this.append(
         element('h2', localize(this.#hass, 'editor.title')),
         element('p', localize(this.#hass, 'onboarding.adminOnly')),
@@ -180,7 +189,7 @@ export class HestiaOnboarding extends HTMLElement {
         this.#step = 2;
         this.#render();
       }),
-      button(localize(this.#hass, 'onboarding.finish'), () => this.#finish(), 'primary'),
+      button(localize(this.#hass, 'onboarding.finish'), (event) => this.#finish(event.currentTarget), 'primary'),
     );
     this.append(actions);
   }
@@ -212,7 +221,7 @@ export class HestiaOnboarding extends HTMLElement {
     this.#render();
   }
 
-  #finish() {
+  async #finish(trigger) {
     const rooms = this.#orderedRooms()
       .map((room) => {
         const selected = this.#devices.get(room.id) ?? new Set();
@@ -235,14 +244,42 @@ export class HestiaOnboarding extends HTMLElement {
       this.#status.textContent = error.message;
       return;
     }
-    // A card has no API to save its own dashboard, so this message must not
-    // claim the configuration was kept. It names the step the user takes.
-    this.#status.textContent = localize(this.#hass, 'onboarding.applied');
-    this.dispatchEvent(new CustomEvent('config-changed', {
-      detail: { config: { ...(this.config ?? {}), type: cardType, hestia } },
-      bubbles: true,
-      composed: true,
-    }));
+    const next = { ...(this.config ?? {}), type: cardType, hestia };
+
+    // In the editor the surrounding dialog owns the save, so hand it the
+    // configuration and let its normal Save button store it.
+    if (this.mode === 'editor') {
+      this.#status.textContent = localize(this.#hass, 'editor.applied');
+      this.dispatchEvent(new CustomEvent('config-changed', {
+        detail: { config: next },
+        bubbles: true,
+        composed: true,
+      }));
+      return;
+    }
+
+    // On the dashboard the card writes the configuration back itself, and only
+    // when the card supplied a save function. Anything else must not claim the
+    // setup was stored.
+    if (typeof this.save !== 'function') {
+      this.#status.textContent = localize(this.#hass, 'onboarding.applied');
+      return;
+    }
+
+    trigger.disabled = true;
+    this.#status.textContent = localize(this.#hass, 'onboarding.saving');
+    let result;
+    try {
+      result = await this.save(next);
+    } catch {
+      result = { ok: false };
+    }
+    if (result?.ok) {
+      this.#status.textContent = localize(this.#hass, 'onboarding.saved');
+    } else {
+      this.#status.textContent = localize(this.#hass, 'onboarding.applied');
+    }
+    trigger.disabled = false;
   }
 }
 
