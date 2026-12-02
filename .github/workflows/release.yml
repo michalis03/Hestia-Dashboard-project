@@ -1,0 +1,37 @@
+name: Release Hestia
+
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm audit
+      - run: npm run build
+      - name: Check the bundle
+        run: |
+          node --check dist/hestia-community.js
+          node -e 'const f = require("./hacs.json").filename; if (!require("node:fs").statSync("dist/" + f).size) process.exit(1)'
+      - name: Check the tag matches package.json
+        run: node scripts/release-info.js check-tag "${GITHUB_REF_NAME}"
+      - name: Extract the release notes
+        run: node scripts/release-info.js notes > release-notes.md
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "${GITHUB_REF_NAME}" "dist/hestia-community.js#hestia-community.js" --title "${GITHUB_REF_NAME}" --notes-file release-notes.md
