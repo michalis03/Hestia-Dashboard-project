@@ -1,0 +1,152 @@
+// The eight Hestia themes. Every theme fills the same variable contract, so a
+// component never needs to know which theme is active; the card copies these
+// values onto the host element as CSS custom properties.
+import { sunPhaseFor, sunPhasePalettes } from './sun-theme.js';
+
+export const themeIds = [
+  'sky',
+  'device',
+  'daylight',
+  'dusk',
+  'midnight',
+  'aegean',
+  'olive',
+  'graphite',
+];
+
+const shadow = (rgb) => `0 1px 2px rgba(${rgb}, 0.08), 0 14px 30px rgba(${rgb}, 0.10)`;
+
+function fromSun(palette, accentText, rgb) {
+  return {
+    background: palette.background,
+    surface: palette.surface,
+    text: palette.text,
+    muted: palette.secondary,
+    accent: palette.primary,
+    accentText,
+    border: palette.divider,
+    shadow: shadow(rgb),
+  };
+}
+
+export const skyPalettes = {
+  day: fromSun(sunPhasePalettes.day, '#fff8ef', '43, 33, 24'),
+  dusk: fromSun(sunPhasePalettes.dusk, '#2f2438', '15, 23, 42'),
+  night: fromSun(sunPhasePalettes.night, '#0f172a', '15, 23, 42'),
+};
+
+const daylight = {
+  background: '#fff8ef',
+  surface: '#f6ead9',
+  text: '#2b2118',
+  muted: '#5f5144',
+  accent: '#a33d12',
+  accentText: '#fff8ef',
+  border: '#e0cfba',
+  shadow: shadow('43, 33, 24'),
+};
+
+const midnight = skyPalettes.night;
+
+const aegean = {
+  background: '#f1f7fa',
+  surface: '#e2eff5',
+  text: '#0f2a38',
+  muted: '#4a6577',
+  accent: '#0b6e99',
+  accentText: '#ffffff',
+  border: '#c5dce7',
+  shadow: shadow('15, 42, 56'),
+};
+
+const olive = {
+  background: '#f7f6ec',
+  surface: '#ebe9d7',
+  text: '#232817',
+  muted: '#59603f',
+  accent: '#5c6b2f',
+  accentText: '#ffffff',
+  border: '#d5d2b7',
+  shadow: shadow('35, 40, 23'),
+};
+
+const graphite = {
+  background: '#1b1b1d',
+  surface: '#29292c',
+  text: '#f2f2f4',
+  muted: '#bcbcc4',
+  accent: '#d9a86c',
+  accentText: '#1b1b1d',
+  border: '#3c3c41',
+  shadow: shadow('0, 0, 0'),
+};
+
+export const devicePalettes = { light: daylight, dark: midnight };
+
+export const themePalettes = {
+  daylight,
+  dusk: skyPalettes.dusk,
+  midnight,
+  aegean,
+  olive,
+  graphite,
+};
+
+// The variable contract. Each palette entry is copied to the matching custom
+// property; tests assert every theme fills every one of these.
+export const themeVariables = {
+  '--hestia-background': 'background',
+  '--hestia-surface': 'surface',
+  '--hestia-text': 'text',
+  '--hestia-muted': 'muted',
+  '--hestia-accent': 'accent',
+  '--hestia-accent-text': 'accentText',
+  '--hestia-border': 'border',
+  '--hestia-shadow': 'shadow',
+};
+
+export const themeRadius = '14px';
+
+const systemFonts = {
+  body: "system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif",
+  display: "ui-serif, Georgia, 'Times New Roman', serif",
+};
+
+const webFonts = {
+  body: "'Figtree', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif",
+  display: "'Fraunces', ui-serif, Georgia, serif",
+};
+
+// Only fetched when the configuration opts in; with the setting off the card
+// must make no external request at all.
+export const webFontHref = 'https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&family=Fraunces:opsz,wght@9..144,400;9..144,500&display=swap';
+
+export function themeFonts(enabled) {
+  return enabled ? webFonts : systemFonts;
+}
+
+/**
+ * Resolve the configured theme to a palette. `sky` needs a usable sun.sun and
+ * returns undefined without one, so the card keeps the Home Assistant theme;
+ * `device` follows the light or dark preference; an unknown or absent id falls
+ * back to the warm default.
+ */
+export function resolveTheme(theme, { sun, prefersDark = false } = {}) {
+  const id = themeIds.includes(theme) ? theme : 'daylight';
+  if (id === 'sky') {
+    const phase = sunPhaseFor(sun);
+    return phase ? { id, phase, palette: skyPalettes[phase] } : undefined;
+  }
+  if (id === 'device') {
+    const phase = prefersDark ? 'dark' : 'light';
+    return { id, phase, palette: devicePalettes[phase] };
+  }
+  return { id, phase: 'fixed', palette: themePalettes[id] };
+}
+
+/** Every palette a theme can produce, for contract and contrast tests. */
+export function palettesForTheme(theme) {
+  if (theme === 'sky') return Object.values(skyPalettes);
+  if (theme === 'device') return Object.values(devicePalettes);
+  return [themePalettes[theme] ?? daylight];
+}
