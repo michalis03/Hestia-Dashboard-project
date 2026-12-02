@@ -90,7 +90,7 @@ async function settle() {
 
 function sampleHestia() {
   return {
-    version: 2,
+    version: 3,
     rooms: [{
       id: 'area-living',
       label: 'Sample room',
@@ -229,7 +229,7 @@ test('saves the selected rooms, devices, names and order straight to the dashboa
           type: 'custom:hestia-community',
           view_layout: { position: 'main' },
           hestia: {
-            version: 2,
+            version: 3,
             rooms: [
               { id: 'area-living', label: 'Sample room', entities: ['light.example_lamp'] },
               { id: 'area-second', label: 'Main room', entities: ['switch.example_switch'] },

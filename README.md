@@ -106,7 +106,7 @@ The `hestia` schema below is written from `src/config.js`; the card-level option
 
 | Field | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
-| `version` | number | yes | — | Schema version. Accepts `1` or `2`. Version 1 configurations are migrated to version 2 in memory. |
+| `version` | number | yes | — | Schema version. Accepts `1`, `2` or `3`. Versions 1 and 2 are migrated to version 3 in memory. |
 | `rooms` | array | yes | — | The rooms to show. May be an empty list. |
 
 ### Room object
