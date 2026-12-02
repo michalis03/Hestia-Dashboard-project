@@ -1,4 +1,5 @@
 import { cardType, validateConfig, validateFloorplan } from './config.js';
+import { saveSetup } from './dashboard.js';
 import { HestiaEditor } from './editor.js';
 import { localize } from './localize.js';
 import { onboardingTag } from './onboarding.js';
@@ -117,7 +118,12 @@ class HestiaCard extends HTMLElement {
 
   set hass(hass) {
     this.#hass = hass;
-    if (this.#onboarding) this.#onboarding.hass = hass;
+    if (this.#onboarding) {
+      // The first render can happen before `hass` arrives, so the save path is
+      // attached here as well. Only an administrator gets one.
+      if (hass?.user?.is_admin === true) this.#onboarding.save = (next) => this.#saveSetup(next);
+      this.#onboarding.hass = hass;
+    }
     this.#updateStates();
     this.#loadTimeline();
   }
@@ -268,6 +274,15 @@ class HestiaCard extends HTMLElement {
 
   #toggle(entityId) {
     this.#hass?.callService('homeassistant', 'toggle', { entity_id: entityId });
+  }
+
+  // The wizard hands the finished setup here. A successful save returns the
+  // card configuration that the dashboard now stores, so the card renders that
+  // rather than its in-memory copy.
+  async #saveSetup(next) {
+    const result = await saveSetup(this.#hass, next);
+    if (result.ok && result.config) this.setConfig(result.config);
+    return result;
   }
 
   async #loadTimeline() {
@@ -421,6 +436,11 @@ class HestiaCard extends HTMLElement {
       if (this.#config?.hestia === undefined) {
         this.#onboarding = document.createElement(onboardingTag);
         this.#onboarding.config = this.#config;
+        // Only an administrator gets a save path. Without it the wizard shows
+        // the editor instructions and never attempts a websocket write.
+        if (this.#hass?.user?.is_admin === true) {
+          this.#onboarding.save = (next) => this.#saveSetup(next);
+        }
         if (this.#hass) this.#onboarding.hass = this.#hass;
         card.append(this.#onboarding);
       } else {

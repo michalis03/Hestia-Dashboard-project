@@ -1,6 +1,7 @@
 import { cardType, validateConfig, validateFloorplan } from './config.js';
 import { discoverRooms } from './discovery.js';
 import { localize } from './localize.js';
+import { onboardingTag } from './onboarding.js';
 
 function button(label, action) {
   const control = document.createElement('button');
@@ -19,6 +20,7 @@ export class HestiaEditor extends HTMLElement {
   #areas = new Map();
   #placing;
   #image = '';
+  #wizard;
 
   setConfig(config) {
     this.#config = config;
@@ -28,12 +30,40 @@ export class HestiaEditor extends HTMLElement {
   set hass(hass) {
     const first = !this.#hass;
     this.#hass = hass;
+    if (this.#wizard) {
+      this.#wizard.hass = hass;
+      return;
+    }
     if (first) this.#render();
   }
 
   #render() {
     if (!this.#config) return;
     this.replaceChildren();
+    this.#wizard = undefined;
+
+    // A card without a configuration starts in the same three-step wizard the
+    // dashboard shows. The edit dialog owns the save, so the wizard's
+    // `config-changed` is passed on unchanged; there is only one implementation
+    // of the steps.
+    if (this.#config.hestia === undefined) {
+      if (!this.#hass) return;
+      const wizard = document.createElement(onboardingTag);
+      wizard.mode = 'editor';
+      wizard.config = this.#config;
+      wizard.addEventListener('config-changed', (event) => {
+        event.stopPropagation();
+        this.dispatchEvent(new CustomEvent('config-changed', {
+          detail: event.detail,
+          bubbles: true,
+          composed: true,
+        }));
+      });
+      wizard.hass = this.#hass;
+      this.#wizard = wizard;
+      this.append(wizard);
+      return;
+    }
 
     const heading = document.createElement('h3');
     heading.textContent = localize(this.#hass, 'editor.title');

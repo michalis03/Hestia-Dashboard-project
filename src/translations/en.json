@@ -49,7 +49,9 @@
   "onboarding.back": "Back",
   "onboarding.next": "Next",
   "onboarding.finish": "Apply to this card",
-  "onboarding.applied": "Rooms chosen. This card cannot save itself, so nothing is stored yet: open Edit dashboard, then open this card's editor (or add the card again from Add card) and press Save.",
+  "onboarding.saving": "Saving the setup to this dashboard…",
+  "onboarding.saved": "Setup saved to this dashboard. Reloading the page keeps it.",
+  "onboarding.applied": "This card could not save the setup by itself, so nothing is stored yet: open Edit dashboard, then open this card's editor (or add the card again from Add card) and press Save.",
   "onboarding.noDevicesSelected": "Select at least one device before applying it to the card.",
-  "onboarding.adminOnly": "Only a Home Assistant administrator can set up this card. Ask an admin to choose your rooms and devices."
+  "onboarding.adminOnly": "Only a Home Assistant administrator can finish setting up this card. Ask an admin to complete the setup, or open the card editor and apply the setup there."
 }

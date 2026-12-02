@@ -63,7 +63,7 @@ HACS does not include Hestia Community Edition by default, so add it as a custom
 
 1. Open a dashboard, choose **Edit dashboard**, then **Add card**.
 2. Search for **Hestia Community Edition** and add it.
-3. Use the card editor to select devices by room, or open the code editor and paste a configuration from the reference below.
+3. On a fresh card the three-step setup wizard appears. Choose the rooms, choose the devices, then name and order the rooms. Pressing **Apply to this card** saves the setup straight to the dashboard for an administrator, and in the card editor for everyone else. You can also open the code editor and paste a configuration from the reference below.
 
 ## Configuration reference
 
@@ -165,7 +165,9 @@ The module did not load. Check the resource as above and hard refresh. If the co
 
 ### The card says "No rooms configured"
 
-The card is installed but has no rooms yet. Open the card editor and select devices by room, or paste a configuration from the reference above. On a brand-new card with no `hestia` key, the onboarding wizard appears instead.
+The card is installed but has no rooms yet. Open the card editor and apply the setup there, or paste a configuration from the reference above. On a brand-new card with no `hestia` key, the three-step onboarding wizard appears inside the card instead: an administrator can press **Apply to this card** and the card writes the configuration back to the dashboard, and pressing it in the card editor fires the usual `config-changed` event so the edit dialog's **Save** stores it.
+
+Two cases still fall back to the editor instructions: a dashboard in YAML mode has no stored configuration to write into, and a direct save only happens when the current view contains exactly one Hestia card without a configuration. Use the card editor in those cases.
 
 ### A row says "Missing entity"
 
