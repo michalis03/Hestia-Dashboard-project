@@ -24,6 +24,7 @@ The Community Edition is licensed under MIT. Preserve the copyright and license 
 - Synthetic-DOM tests cover the optional day timeline: it is off unless `timeline: true`, requests today's logbook events for the configured entities through `hass.callWS`, renders one marker and one entry per event, requests only once while `hass` keeps updating, ignores a response from a render that has been replaced, shows an empty message, survives a rejected request and is localized into Greek.
 - Synthetic-DOM tests cover the optional floor plan: the card draws the saved `/local/` image and the room areas at their percentage positions, grows the coordinate box to the image's own aspect ratio when it loads, glows a room while any of its lights is on, opens more-info for the room's first light, and localizes the labels; the editor restores a saved plan, places a room by clicking the preview, keeps areas inside the plan at the edges, removes a room while keeping the image, refuses an image outside `/local/` and an area naming an unknown room, and localizes its controls; unit tests cover the floor plan layout validation.
 - Unit tests cover floor plan image path validation on the percent-decoded value: encoded and mixed-case `..` traversal, double encoding, a malformed escape sequence and whitespace are rejected, while a plain `/local/` path and an encoded separator that stays inside `/local/` are accepted and stored decoded.
+- Synthetic-DOM tests cover the optional sun theme: the card selects the day, dusk or night palette from the `sun.sun` elevation, switches it in place, keeps the Home Assistant theme when `sun.sun` is missing or unusable, and clears the palette when the option is removed; unit tests cover the phase thresholds and WCAG AA contrast for every text pair in all three palettes.
 
 ## Pending
 
@@ -52,5 +53,7 @@ Room ordering and room icons have not been checked in a live Home Assistant inst
 The day timeline has not been checked against a live Home Assistant instance or the real logbook API.
 
 The floor plan has not been checked in a live Home Assistant installation or with a real uploaded image; its click-to-place interaction has only been exercised in a synthetic DOM.
+
+The sun theme has not been viewed in a live Home Assistant installation or a real browser; its contrast is computed from the palette values rather than measured on screen.
 
 [Home Assistant custom card documentation](https://contributors.home-assistant.io/frontend/custom-ui/card/) · [Marketplace dashboard packaging](https://contributors.home-assistant.io/marketplace/guides/dashboard/)
