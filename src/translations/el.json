@@ -11,6 +11,8 @@
   "card.climateTarget": "Θερμοκρασία στόχου",
   "card.decreaseTarget": "Μείωση θερμοκρασίας στόχου για {name}",
   "card.increaseTarget": "Αύξηση θερμοκρασίας στόχου για {name}",
+  "card.timelineTitle": "Σήμερα",
+  "card.timelineEmpty": "Δεν υπάρχουν συμβάντα σήμερα.",
   "card.emptyTitle": "Δεν έχουν ρυθμιστεί δωμάτια",
   "card.emptyBody": "Ανοίξτε τον επεξεργαστή κάρτας για να ανακαλύψετε τις συσκευές σας και να δημιουργήσετε δωμάτια.",
   "editor.title": "Ρύθμιση Hestia",

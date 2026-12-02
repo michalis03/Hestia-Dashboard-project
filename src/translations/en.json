@@ -11,6 +11,8 @@
   "card.climateTarget": "Target temperature",
   "card.decreaseTarget": "Decrease target temperature for {name}",
   "card.increaseTarget": "Increase target temperature for {name}",
+  "card.timelineTitle": "Today",
+  "card.timelineEmpty": "No events today.",
   "card.emptyTitle": "No rooms configured",
   "card.emptyBody": "Open the card editor to discover your devices and create rooms.",
   "editor.title": "Hestia setup",
