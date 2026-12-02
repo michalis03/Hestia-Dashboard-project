@@ -20,6 +20,7 @@ The Community Edition is licensed under MIT. Preserve the copyright and license 
 - Synthetic-DOM tests cover the room header chips, hidden chips for rooms without data, formatted temperature and humidity values, Greek labels, and in-place updates that keep the same chip and row elements.
 - Synthetic-DOM tests cover the climate panel: formatted current and target temperatures, the HVAC mode, plus and minus calls to `climate.set_temperature`, the step default, minimum and maximum clamping, disabled controls for unavailable entities, hidden controls for missing ones and localized labels.
 - Synthetic-DOM tests cover the first-run onboarding wizard: it appears only when the card has no configuration, shows rooms discovered from areas, asks non-admins to contact an administrator, lets an administrator choose rooms and devices, rename and reorder rooms, emits the same `config-changed` event as the editor, refuses to save when no device is selected, is localized into Greek, is not shown when a saved configuration exists, and recovers when the area and entity registries arrive after an empty first `hass`.
+- Synthetic-DOM tests cover the optional day timeline: it is off unless `timeline: true`, requests today's logbook events for the configured entities through `hass.callWS`, renders one marker and one entry per event, requests only once while `hass` keeps updating, shows an empty message, survives a rejected request and is localized into Greek.
 
 ## Pending
 
@@ -42,5 +43,7 @@ The room summary chips have not been checked in a live Home Assistant installati
 The climate panel has not been checked in a live Home Assistant installation.
 
 The first-run onboarding wizard has not been checked in a live Home Assistant installation, and its administrator check has not been tried with a real non-admin user.
+
+The day timeline has not been checked against a live Home Assistant instance or the real logbook API.
 
 [Home Assistant custom card documentation](https://contributors.home-assistant.io/frontend/custom-ui/card/) · [Marketplace dashboard packaging](https://contributors.home-assistant.io/marketplace/guides/dashboard/)
