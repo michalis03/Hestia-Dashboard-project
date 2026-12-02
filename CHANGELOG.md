@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-12-02
+
+### Added
+
+- The first-run onboarding wizard can save its result. Inside the card editor the wizard runs the
+  same three steps and emits `config-changed`, so the edit dialog's **Save** stores the chosen
+  rooms and devices. On a dashboard, outside edit mode, an administrator's **Apply to this card**
+  writes the configuration back through the `lovelace/config` websocket calls and re-reads it, so
+  the card renders the stored configuration; a non-admin, an ambiguous target, a YAML-mode
+  dashboard or a rejected save falls back to the editor instructions instead.
+
+### Changed
+
+- The README's installation and first-run setup text describes both wizard save paths and the
+  cases that still fall back to the card editor.
+
 ## [0.1.1] - 2026-12-02
 
 ### Fixed
