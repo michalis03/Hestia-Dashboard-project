@@ -7,6 +7,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-02
+
+### Fixed
+
+- Timeline events from `logbook/get_events` are read as Unix seconds, so they appear at their
+  real time today instead of January 1970, and no longer pile up at the left edge of the
+  timeline. A string or ISO timestamp still works, and an event with an invalid date is dropped.
+- Discovery no longer offers `diagnostic` and `config` entities in the first-run onboarding
+  wizard or the card editor, so internal entries such as a connection status or an update
+  switch are not suggested as room devices. An entity that a saved room configuration lists
+  explicitly still renders.
+- The onboarding wizard's final button reads "Apply to this card" instead of "Create
+  dashboard", and its status message no longer suggests that the card saved itself. It now
+  names the Home Assistant steps: open Edit dashboard, then this card's editor (or add the card
+  again from Add card) and press Save.
+
+### Changed
+
+- The README has a My-link install badge and a clearer installation section. A new
+  `docs/marketplace.md` describes what the Home Assistant Marketplace downloads, adds and
+  removes on install and uninstall, and what has not been verified.
+
 ## [0.1.0] - 2026-12-02
 
 ### Added
