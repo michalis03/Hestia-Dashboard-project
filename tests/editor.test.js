@@ -100,7 +100,7 @@ test('first-time setup in the editor runs the three-step wizard and emits config
   assert.deepEqual(changes[0].config, {
     type: 'custom:hestia-community',
     hestia: {
-      version: 2,
+      version: 3,
       rooms: [{
         id: 'area-room',
         label: 'Sample room',
@@ -188,12 +188,12 @@ test('an empty home shows the no-devices status and saves an empty configuration
   const changes = collectChanges(editor);
   apply(editor);
   assert.equal(changes.length, 1);
-  assert.deepEqual(changes[0].config.hestia, { version: 2, rooms: [] });
+  assert.deepEqual(changes[0].config.hestia, { version: 3, rooms: [] });
 });
 
 test('reports an invalid saved configuration instead of rendering the form', () => {
   const editor = document.createElement('hestia-community-editor');
-  editor.setConfig({ type: 'custom:hestia-community', hestia: { version: 3, rooms: [] } });
+  editor.setConfig({ type: 'custom:hestia-community', hestia: { version: 4, rooms: [] } });
   editor.hass = hass;
   assert.equal(editor.querySelectorAll('fieldset').length, 0);
   assert.match(editor.querySelector('[role="status"]').textContent, /Restore valid configuration/);
