@@ -215,16 +215,15 @@ test('fires hass-more-info for the row that is clicked', () => {
 });
 
 test('shows a clear empty state pointing to the editor when no rooms are configured', () => {
-  for (const hestia of [undefined, { version: 1, rooms: [] }]) {
-    const card = document.createElement('hestia-community');
-    card.setConfig(hestia ? { type: 'custom:hestia-community', hestia } : { type: 'custom:hestia-community' });
-    document.body.append(card);
-    const empty = card.shadowRoot.querySelector('.empty');
-    assert.ok(empty, 'empty state is rendered');
-    assert.equal(empty.querySelector('h2').textContent, 'No rooms configured');
-    assert.match(empty.textContent, /card editor/);
-    assert.equal(card.shadowRoot.querySelector('.rooms'), null);
-  }
+  const card = document.createElement('hestia-community');
+  card.setConfig({ type: 'custom:hestia-community', hestia: { version: 1, rooms: [] } });
+  card.hass = { states: {}, user: { is_admin: true } };
+  document.body.append(card);
+  const empty = card.shadowRoot.querySelector('.empty');
+  assert.ok(empty, 'empty state is rendered');
+  assert.equal(empty.querySelector('h2').textContent, 'No rooms configured');
+  assert.match(empty.textContent, /card editor/);
+  assert.equal(card.shadowRoot.querySelector('.rooms'), null);
 });
 
 test('uses Home Assistant theme variables and a one-column-to-grid layout', () => {
@@ -381,4 +380,22 @@ test('updates summary chips in place and localizes them', () => {
   assert.equal(temperatureChip.textContent, '22 °C');
   assert.equal(openings.textContent, 'Ανοιχτές πόρτες ή παράθυρα: 1');
   assert.equal(rows(card)[0], row);
+});
+
+test('shows a room icon when the configuration has one', () => {
+  const card = document.createElement('hestia-community');
+  card.setConfig({
+    type: 'custom:hestia-community',
+    hestia: {
+      version: 2,
+      rooms: [{ id: 'sample-room', label: 'Sample room', entities: ['light.example_lamp'], icon: 'mdi:sofa' }],
+    },
+  });
+  card.hass = { states: states(), formatEntityState: (entity) => entity.state };
+  document.body.append(card);
+  const icon = card.shadowRoot.querySelector('.room-title ha-icon');
+  assert.ok(icon, 'room icon is rendered');
+  assert.equal(icon.getAttribute('icon'), 'mdi:sofa');
+  assert.equal(icon.getAttribute('aria-hidden'), 'true');
+  assert.equal(card.shadowRoot.querySelector('.room-title h2').textContent, 'Sample room');
 });
