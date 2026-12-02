@@ -381,3 +381,21 @@ test('updates summary chips in place and localizes them', () => {
   assert.equal(openings.textContent, 'Ανοιχτές πόρτες ή παράθυρα: 1');
   assert.equal(rows(card)[0], row);
 });
+
+test('shows a room icon when the configuration has one', () => {
+  const card = document.createElement('hestia-community');
+  card.setConfig({
+    type: 'custom:hestia-community',
+    hestia: {
+      version: 2,
+      rooms: [{ id: 'sample-room', label: 'Sample room', entities: ['light.example_lamp'], icon: 'mdi:sofa' }],
+    },
+  });
+  card.hass = { states: states(), formatEntityState: (entity) => entity.state };
+  document.body.append(card);
+  const icon = card.shadowRoot.querySelector('.room-title ha-icon');
+  assert.ok(icon, 'room icon is rendered');
+  assert.equal(icon.getAttribute('icon'), 'mdi:sofa');
+  assert.equal(icon.getAttribute('aria-hidden'), 'true');
+  assert.equal(card.shadowRoot.querySelector('.room-title h2').textContent, 'Sample room');
+});
