@@ -142,7 +142,7 @@ class HestiaCard extends HTMLElement {
 
   #climateText(entity, mode) {
     const current = this.#formatAttribute(entity, 'current_temperature');
-    return current
+    return current !== undefined
       ? localize(this.#hass, 'card.climateState', { mode: mode ?? entity.state, current })
       : (mode ?? entity.state);
   }

@@ -155,6 +155,19 @@ test('disables the control for unavailable climate entities and hides it for mis
   assert.equal(rows(card)[2].querySelector('.climate').hidden, true);
 });
 
+test('shows a current temperature of zero instead of dropping it', () => {
+  const freezing = {
+    ...thermostat,
+    attributes: { ...thermostat.attributes, current_temperature: 0 },
+  };
+  const card = makeCard({
+    states: { ...states(), 'climate.example_thermostat': freezing },
+    formatEntityState: (entity) => entity.state,
+    formatEntityAttributeValue: (entity, attribute) => entity.attributes[attribute],
+  });
+  assert.equal(rows(card)[0].querySelector('.state').textContent, 'heat · 0');
+});
+
 test('falls back to raw attribute values with the configured temperature unit', () => {
   const card = makeCard({
     states: states(),
