@@ -22,6 +22,7 @@ The Community Edition is licensed under MIT. Preserve the copyright and license 
 - Synthetic-DOM tests cover the first-run onboarding wizard: it appears only when the card has no configuration, shows rooms discovered from areas, asks non-admins to contact an administrator, lets an administrator choose rooms and devices, rename and reorder rooms, emits the same `config-changed` event as the editor, refuses to save when no device is selected, is localized into Greek, is not shown when a saved configuration exists, and recovers when the area and entity registries arrive after an empty first `hass`.
 - Unit tests cover the version 2 configuration schema, the migration from version 1 and room icon validation; synthetic-DOM tests cover the editor's room move buttons (saved order, end states, unapplied edits kept), the room icon input and its rejection of anything that is not an `mdi:` icon, and the card's room icon.
 - Synthetic-DOM tests cover the optional day timeline: it is off unless `timeline: true`, requests today's logbook events for the configured entities through `hass.callWS`, renders one marker and one entry per event, requests only once while `hass` keeps updating, ignores a response from a render that has been replaced, shows an empty message, survives a rejected request and is localized into Greek.
+- Synthetic-DOM tests cover the optional sun theme: the card selects the day, dusk or night palette from the `sun.sun` elevation, switches it in place, keeps the Home Assistant theme when `sun.sun` is missing or unusable, and clears the palette when the option is removed; unit tests cover the phase thresholds and WCAG AA contrast for every text pair in all three palettes.
 
 ## Pending
 
@@ -48,5 +49,7 @@ The first-run onboarding wizard has not been checked in a live Home Assistant in
 Room ordering and room icons have not been checked in a live Home Assistant installation.
 
 The day timeline has not been checked against a live Home Assistant instance or the real logbook API.
+
+The sun theme has not been viewed in a live Home Assistant installation or a real browser; its contrast is computed from the palette values rather than measured on screen.
 
 [Home Assistant custom card documentation](https://contributors.home-assistant.io/frontend/custom-ui/card/) · [Marketplace dashboard packaging](https://contributors.home-assistant.io/marketplace/guides/dashboard/)
