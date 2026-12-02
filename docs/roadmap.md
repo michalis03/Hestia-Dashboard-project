@@ -12,7 +12,7 @@ v0.1.x shipped a room list card. That was the wrong product. The goal was always
 
 The milestones below replace the old v0.2.0 / v0.3.0 plans. The old items shipped in v0.1.0 and are kept at the bottom for history. `#49` (catalog submission) stays open and unchanged.
 
-**What stays as it is:** the repository, the card type `custom:hestia-community` (existing installs upgrade in place), Marketplace and HACS packaging, the release pipeline and its gates, area discovery, the onboarding wizard with its editor path and its direct dashboard save, and the English and Greek translations. Configs written under schema version 2 are migrated, not rejected. The bundle stays a single file; the multi-resource loading of the reference does not apply here.
+**What stays as it is:** the repository, the card type `custom:hestia-community` (existing installs upgrade in place), Marketplace and HACS packaging, the release pipeline and its gates, area discovery, the onboarding wizard with its editor path and its direct dashboard save, and the English and Greek translations. Configs written under schema version 2 will be migrated automatically when the app arrives, not rejected. The bundle stays a single file; the multi-resource loading of the reference does not apply here.
 
 **Acceptance bar for the look:** faithful visual parity with the reference app. Warm paper and terracotta, the card language, the plan drawing, the same themes. When in doubt, match the reference.
 
@@ -20,7 +20,9 @@ The milestones below replace the old v0.2.0 / v0.3.0 plans. The old items shippe
 
 ### Milestone discipline
 
-Each milestone ships as its own release and is live-tested by the maintainer before the next one starts. Each item below is one issue and one pull request. A milestone ends with a release-preparation pull request (version bump plus `CHANGELOG` entry), which the maintainer tags.
+Each milestone ships as its own release and is live-tested by the maintainer before the next one starts. Each item below is one issue and one pull request. A milestone ends with a release-preparation pull request (version bump plus `CHANGELOG` entry), which the Release Manager merges, tags and publishes, with the maintainer acting only as the fallback described in `AGENTS.md`.
+
+**Before the first v0.4.0 item:** the `v0.4.0`, `v0.5.0` and `v1.0.0` milestone labels do not exist yet, and `AGENTS.md` currently lists only `v0.1.0`–`v0.3.0`. The maintainer needs to create the three labels and add them to the label list in `AGENTS.md`; until then these items cannot be opened under their milestones.
 
 ### Maintainer decisions — 2026-12-02
 
@@ -60,7 +62,7 @@ Draw the floor plan as SVG from the configuration: walls as line segments, rooms
 When no plan has been drawn, generate one from the configured areas so the tab works out of the box: lay the rooms out in a grid sized by the number of areas, give each a sensible label point, and place each discovered light inside its room's polygon. The layout must be deterministic and must not look like any particular home. Tests: a synthetic home with areas produces a plan whose rooms are inside the viewbox and non-overlapping, every area gets a room, rooms without lights still render, and an empty home produces an empty-state plan rather than a broken drawing.
 
 ### [ ] House tab: the plan editor
-Adapt the existing floor-plan editor to the new model. Draw rooms as polygons by placing points, draw walls as segments, move and remove devices, place doors and fixtures, and snap to a grid. Keep the undo stack. Refuse an area or device that names an unknown room, and keep all edits inside the viewbox. Save the result into the card configuration through the same `config-changed` path the card editor uses, and through the direct dashboard save when the user is an administrator outside edit mode. Tests: placing points builds a polygon, wall segments join, a device can be moved and removed, undo restores the previous state, out-of-bounds input is clamped, unknown room references are rejected, and both save paths emit the right shape.
+Adapt the existing floor-plan editor to the new model. Draw rooms as polygons by placing points, draw walls as segments, move and remove devices, place doors and fixtures, and snap to a grid. Add an undo stack for plan edits. Refuse an area or device that names an unknown room, and keep all edits inside the viewbox. Save the result into the card configuration through the same `config-changed` path the card editor uses, and through the direct dashboard save when the user is an administrator outside edit mode. Tests: placing points builds a polygon, wall segments join, a device can be moved and removed, undo restores the previous state, out-of-bounds input is clamped, unknown room references are rejected, and both save paths emit the right shape.
 
 ### [ ] House tab: the room panel
 A room panel that opens from the plan or the room list: the room's lights with their controls, its temperature and humidity, its climate entity if it has one, its motion and door sensors, and a way back. Keep it keyboard accessible and dismissible. Tests: it opens and closes, lists exactly the room's entities, light controls call the right service, and it survives an entity disappearing while open.
@@ -110,7 +112,7 @@ Rewrite the README around the app: what it is, the tabs, the themes, the plan ed
 - **Commute and travel times.** No external travel-time integration in v1.0.0.
 - **Invented explanations for automation behaviour.** Times only.
 - **The reference's data of any kind**, including its curated device lists, room names, moods, phrases and plan coordinates.
-- Hestia Lite, and the maintainer's private extras module.
+- Any other Hestia product variant, and private extras modules that are not part of this repository.
 
 ---
 
