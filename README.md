@@ -15,6 +15,7 @@ Hestia Community Edition is a custom card for Home Assistant dashboards. Add it 
 - target-temperature controls for climate entities;
 - summary chips for lights that are on, temperature, humidity and open doors or windows;
 - an optional "Today" timeline of logbook events for the configured entities;
+- an optional floor plan that places room areas on an image you upload, with each area glowing while a light in that room is on;
 - an optional sun-following theme that warms the colours by day, shifts to dusk tones around sunset and uses a deep night palette after dark.
 
 Tapping a row opens Home Assistant's normal more-info dialog. The card has no runtime dependencies and is distributed as a single JavaScript file, `dist/hestia-community.js`.
@@ -63,6 +64,7 @@ The `hestia` schema below is written from `src/config.js`; the card-level option
 | `type` | string | yes | — | Must be `custom:hestia-community`. |
 | `hestia` | object | yes | — | The Hestia configuration. When it is omitted on a fresh card, the first-run onboarding wizard appears instead. |
 | `timeline` | boolean | no | `false` | Show the optional "Today" timeline under the rooms. |
+| `floorplan` | object | no | none | Show the optional floor plan under the rooms. See the floor plan object below. |
 | `theme` | string | no | none | Set to `sun` to follow `sun.sun` with a day, dusk and night palette. Any other value leaves your Home Assistant theme in charge. |
 
 ### `hestia` object
@@ -80,6 +82,26 @@ The `hestia` schema below is written from `src/config.js`; the card-level option
 | `label` | string | yes | — | Display name for the room, 1 to 100 characters, for example `Sample room`. |
 | `entities` | array of strings | yes | — | Entity IDs in the form `domain.object_id`. Each entity may appear in only one room. May be an empty list. |
 | `icon` | string | no | none | Optional room icon such as `mdi:sofa`. Lowercase letters, digits and hyphens only. |
+
+### Floor plan object
+
+The floor plan is a card-level option, not part of the `hestia` object. Both fields are optional, but a floor plan with no room areas is not shown.
+
+| Field | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `image` | string | no | none | Path of an image you have uploaded to Home Assistant's `www` folder, for example `/local/floorplan.png`. It must start with `/local/` and may not contain `..`, whitespace, control characters or percent-encoding. |
+| `rooms` | object | no | `{}` | Room areas keyed by the room ID from `hestia.rooms`. Every key must match a configured room. |
+
+Each room area has four percentage values relative to the plan, so it scales with the card width:
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| `x` | number | yes | Distance of the left edge from the left side of the plan, 0 to 100. |
+| `y` | number | yes | Distance of the top edge from the top of the plan, 0 to 100. |
+| `width` | number | yes | Area width, greater than 0 and at most 100. `x` plus `width` must not exceed 100. |
+| `height` | number | yes | Area height, greater than 0 and at most 100. `y` plus `height` must not exceed 100. |
+
+Clicking an area opens more-info for the room's first light, or its first entity when the room has no light. The graphical editor can set the image and place room areas by clicking the preview.
 
 ### Example
 
@@ -101,6 +123,11 @@ hestia:
       entities:
         - light.example_ceiling
         - switch.example_kettle
+floorplan:
+  image: /local/floorplan.png
+  rooms:
+    sample-room: { x: 10, y: 20, width: 30, height: 25 }
+    sample-kitchen: { x: 45, y: 20, width: 30, height: 25 }
 ```
 
 Entity IDs, room names and values in this README are invented examples. Use your own entities from **Settings → Devices & services → Entities**.
