@@ -19,6 +19,7 @@ The Community Edition is licensed under MIT. Preserve the copyright and license 
 - Unit tests cover room summaries: lights that are on, open doors, windows and generic openings, the first temperature and humidity sensor in room order, and rooms without states.
 - Synthetic-DOM tests cover the room header chips, hidden chips for rooms without data, formatted temperature and humidity values, Greek labels, and in-place updates that keep the same chip and row elements.
 - Synthetic-DOM tests cover the climate panel: formatted current and target temperatures, the HVAC mode, plus and minus calls to `climate.set_temperature`, the step default, minimum and maximum clamping, disabled controls for unavailable entities, hidden controls for missing ones and localized labels.
+- Unit tests cover the version 2 configuration schema, the migration from version 1 and room icon validation; synthetic-DOM tests cover the editor's room move buttons (saved order, end states, unapplied edits kept), the room icon input and its rejection of anything that is not an `mdi:` icon, and the card's room icon.
 
 ## Pending
 
@@ -39,5 +40,7 @@ The editor flows covered by the new tests have not been exercised in a live Home
 The room summary chips have not been checked in a live Home Assistant installation.
 
 The climate panel has not been checked in a live Home Assistant installation.
+
+Room ordering and room icons have not been checked in a live Home Assistant installation.
 
 [Home Assistant custom card documentation](https://contributors.home-assistant.io/frontend/custom-ui/card/) · [Marketplace dashboard packaging](https://contributors.home-assistant.io/marketplace/guides/dashboard/)

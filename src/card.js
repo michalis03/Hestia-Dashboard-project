@@ -230,6 +230,8 @@ class HestiaCard extends HTMLElement {
       section { padding: 16px; border: 1px solid var(--divider-color, #ddd); border-radius: var(--ha-card-border-radius, 12px); }
       .room-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
       .room-header h2 { margin: 0; min-width: 0; }
+      .room-title { display: flex; align-items: center; gap: 6px; min-width: 0; }
+      .room-title ha-icon { --mdc-icon-size: 20px; color: var(--secondary-text-color, #555); }
       .chips { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; }
       .chip { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px; background: var(--secondary-background-color, #f5f5f5); color: var(--secondary-text-color, #555); font-size: 0.8rem; white-space: nowrap; }
       .chip[hidden] { display: none; }
@@ -282,7 +284,17 @@ class HestiaCard extends HTMLElement {
           summaryChips.humidity.chip,
           summaryChips.openings.chip,
         );
-        header.append(element('h2', room.label), chips);
+        const title = document.createElement('div');
+        title.className = 'room-title';
+        if (room.icon) {
+          const roomIcon = document.createElement('ha-icon');
+          roomIcon.className = 'room-icon';
+          roomIcon.setAttribute('icon', room.icon);
+          roomIcon.setAttribute('aria-hidden', 'true');
+          title.append(roomIcon);
+        }
+        title.append(element('h2', room.label));
+        header.append(title, chips);
         section.append(header, entries);
         this.#summaries.set(room.id, { entityIds: room.entities, chips: summaryChips });
         for (const id of room.entities) {

@@ -81,7 +81,7 @@ test('first-time setup saves the devices selected in the discovered rooms', () =
   apply(editor);
   assert.equal(changes.length, 1);
   assert.deepEqual(changes[0].config.hestia, {
-    version: 1,
+    version: 2,
     rooms: [{ id: 'area-room', label: 'Sample room', entities: ['light.example_lamp'] }],
   });
   assert.equal(editor.querySelector('[role="status"]').textContent, 'Setup applied. Save this card to keep it.');
@@ -156,13 +156,113 @@ test('an empty home shows the no-devices status and saves an empty configuration
   const changes = collectChanges(editor);
   apply(editor);
   assert.equal(changes.length, 1);
-  assert.deepEqual(changes[0].config.hestia, { version: 1, rooms: [] });
+  assert.deepEqual(changes[0].config.hestia, { version: 2, rooms: [] });
 });
 
 test('reports an invalid saved configuration instead of rendering the form', () => {
   const editor = document.createElement('hestia-community-editor');
-  editor.setConfig({ type: 'custom:hestia-community', hestia: { version: 2, rooms: [] } });
+  editor.setConfig({ type: 'custom:hestia-community', hestia: { version: 3, rooms: [] } });
   editor.hass = hass;
   assert.equal(editor.querySelectorAll('fieldset').length, 0);
   assert.match(editor.querySelector('[role="status"]').textContent, /Restore valid configuration/);
+});
+
+const secondRoomHass = {
+  areas: { room: { area_id: 'room', name: 'Sample room' }, hall: { area_id: 'hall', name: 'Hall' } },
+  devices: {},
+  entities: {
+    'light.example_lamp': { area_id: 'room' },
+    'switch.example_switch': { area_id: 'hall' },
+  },
+  states: {
+    'light.example_lamp': {
+      entity_id: 'light.example_lamp',
+      state: 'on',
+      attributes: { friendly_name: 'Example lamp' },
+    },
+    'switch.example_switch': {
+      entity_id: 'switch.example_switch',
+      state: 'off',
+      attributes: { friendly_name: 'Example switch' },
+    },
+  },
+};
+
+function fieldsets(editor) {
+  return [...editor.querySelectorAll('fieldset')];
+}
+
+function legends(editor) {
+  return fieldsets(editor).map((group) => group.querySelector('legend').textContent);
+}
+
+function controls(group) {
+  return group.querySelectorAll('.room-controls button');
+}
+
+function textInputs(group) {
+  return [...group.querySelectorAll('input[type="text"]')];
+}
+
+test('reorders rooms with the move buttons and keeps unapplied edits', () => {
+  const editor = makeEditor(emptyConfig, secondRoomHass);
+  assert.deepEqual(legends(editor), ['Sample room', 'Hall']);
+  for (const group of fieldsets(editor)) group.querySelector('input[type="checkbox"]').checked = true;
+  textInputs(fieldsets(editor)[0])[0].value = 'Renamed room';
+
+  controls(fieldsets(editor)[0])[1].click();
+  assert.deepEqual(legends(editor), ['Hall', 'Sample room']);
+  assert.equal(textInputs(fieldsets(editor)[1])[0].value, 'Renamed room');
+
+  const changes = collectChanges(editor);
+  apply(editor);
+  assert.deepEqual(changes[0].config.hestia.rooms.map((room) => room.label), ['Hall', 'Renamed room']);
+
+  const reopened = makeEditor(
+    { type: 'custom:hestia-community', hestia: changes[0].config.hestia },
+    secondRoomHass,
+  );
+  assert.deepEqual(legends(reopened), ['Hall', 'Renamed room']);
+});
+
+test('disables the move buttons at the ends and labels them', () => {
+  const editor = makeEditor(emptyConfig, secondRoomHass);
+  const groups = fieldsets(editor);
+  assert.equal(controls(groups[0])[0].disabled, true);
+  assert.equal(controls(groups[0])[1].disabled, false);
+  assert.equal(controls(groups[1])[0].disabled, false);
+  assert.equal(controls(groups[1])[1].disabled, true);
+  assert.equal(controls(groups[0])[0].getAttribute('aria-label'), 'Move Sample room up');
+  assert.equal(controls(groups[1])[1].getAttribute('aria-label'), 'Move Hall down');
+});
+
+test('saves a room icon and rejects one that is not an mdi icon', () => {
+  const editor = makeEditor(emptyConfig);
+  const group = field(editor);
+  group.querySelector('input[type="checkbox"]').checked = true;
+  const iconInput = textInputs(group)[1];
+  assert.equal(iconInput.getAttribute('aria-label'), 'Icon for Sample room');
+  iconInput.value = 'mdi:sofa';
+  const changes = collectChanges(editor);
+  apply(editor);
+  assert.equal(changes[0].config.hestia.rooms[0].icon, 'mdi:sofa');
+
+  const invalid = makeEditor(emptyConfig);
+  const invalidGroup = field(invalid);
+  invalidGroup.querySelector('input[type="checkbox"]').checked = true;
+  textInputs(invalidGroup)[1].value = 'sofa';
+  const invalidChanges = collectChanges(invalid);
+  apply(invalid);
+  assert.equal(invalidChanges.length, 0);
+  assert.equal(invalid.querySelector('[role="status"]').textContent, 'A room icon must look like mdi:home.');
+});
+
+test('restores a saved room icon in the editor', () => {
+  const editor = makeEditor({
+    type: 'custom:hestia-community',
+    hestia: { version: 2, rooms: [
+      { id: 'area-room', label: 'Sample room', entities: ['light.example_lamp'], icon: 'mdi:sofa' },
+    ] },
+  });
+  assert.equal(textInputs(field(editor))[1].value, 'mdi:sofa');
 });
