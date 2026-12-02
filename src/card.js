@@ -15,6 +15,27 @@ function element(tagName, text) {
   return node;
 }
 
+function climateControls(hass, name) {
+  const group = document.createElement('div');
+  group.className = 'climate';
+  group.setAttribute('role', 'group');
+  group.setAttribute('aria-label', localize(hass, 'card.climateTarget'));
+  const decrease = document.createElement('button');
+  decrease.type = 'button';
+  decrease.className = 'climate-step';
+  decrease.setAttribute('aria-label', localize(hass, 'card.decreaseTarget', { name }));
+  decrease.textContent = '−';
+  const target = document.createElement('span');
+  target.className = 'climate-target';
+  const increase = document.createElement('button');
+  increase.type = 'button';
+  increase.className = 'climate-step';
+  increase.setAttribute('aria-label', localize(hass, 'card.increaseTarget', { name }));
+  increase.textContent = '+';
+  group.append(decrease, target, increase);
+  return { group, decrease, increase, target };
+}
+
 function summaryChip(iconName) {
   const chip = document.createElement('span');
   chip.className = 'chip';
@@ -76,10 +97,13 @@ class HestiaCard extends HTMLElement {
 
   #updateStates() {
     this.#updateSummaries();
-    for (const [id, { label, state, icon, toggle }] of this.#states) {
+    for (const [id, { label, state, icon, toggle, climate }] of this.#states) {
       const entity = this.#hass?.states?.[id];
       const name = entity?.attributes?.friendly_name ?? id;
-      const value = this.#formatState(entity) ?? localize(this.#hass, 'card.missingEntity');
+      const formatted = this.#formatState(entity);
+      const value = climate && entity
+        ? this.#climateText(entity, formatted)
+        : (formatted ?? localize(this.#hass, 'card.missingEntity'));
       if (label.textContent !== name) label.textContent = name;
       if (label.title !== name) label.title = name;
       if (state.textContent !== value) state.textContent = value;
@@ -96,7 +120,55 @@ class HestiaCard extends HTMLElement {
           toggle.setAttribute('aria-label', localize(this.#hass, 'card.toggleLabel', { name }));
         }
       }
+      if (climate) {
+        climate.group.hidden = !entity;
+        if (entity) {
+          const target = entity.attributes?.temperature;
+          const unavailable = entity.state === 'unavailable';
+          const atMin = target !== undefined && entity.attributes?.min_temp !== undefined
+            && target <= entity.attributes.min_temp;
+          const atMax = target !== undefined && entity.attributes?.max_temp !== undefined
+            && target >= entity.attributes.max_temp;
+          climate.target.textContent = this.#formatAttribute(entity, 'temperature') ?? '—';
+          climate.decrease.disabled = unavailable || target === undefined || atMin;
+          climate.increase.disabled = unavailable || target === undefined || atMax;
+          climate.group.setAttribute('aria-label', localize(this.#hass, 'card.climateTarget'));
+          climate.decrease.setAttribute('aria-label', localize(this.#hass, 'card.decreaseTarget', { name }));
+          climate.increase.setAttribute('aria-label', localize(this.#hass, 'card.increaseTarget', { name }));
+        }
+      }
     }
+  }
+
+  #climateText(entity, mode) {
+    const current = this.#formatAttribute(entity, 'current_temperature');
+    return current !== undefined
+      ? localize(this.#hass, 'card.climateState', { mode: mode ?? entity.state, current })
+      : (mode ?? entity.state);
+  }
+
+  #formatAttribute(entity, attribute) {
+    const value = entity?.attributes?.[attribute];
+    if (value === undefined || value === null) return undefined;
+    if (typeof this.#hass?.formatEntityAttributeValue === 'function') {
+      return this.#hass.formatEntityAttributeValue(entity, attribute);
+    }
+    const unit = this.#hass?.config?.unit_system?.temperature;
+    return unit ? `${value} ${unit}` : String(value);
+  }
+
+  #setTarget(entityId, direction) {
+    const entity = this.#hass?.states?.[entityId];
+    const target = entity?.attributes?.temperature;
+    if (target === undefined) return;
+    const step = entity.attributes?.target_temp_step > 0 ? entity.attributes.target_temp_step : 0.5;
+    let next = target + direction * step;
+    if (entity.attributes?.min_temp !== undefined) next = Math.max(next, entity.attributes.min_temp);
+    if (entity.attributes?.max_temp !== undefined) next = Math.min(next, entity.attributes.max_temp);
+    this.#hass.callService('climate', 'set_temperature', {
+      entity_id: entityId,
+      temperature: Math.round(next * 100) / 100,
+    });
   }
 
   #updateSummaries() {
@@ -172,6 +244,12 @@ class HestiaCard extends HTMLElement {
       .row ha-switch[hidden] { display: none; }
       .label, .state { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
       .state { text-align: end; color: var(--secondary-text-color, #555); }
+      .climate { display: inline-flex; align-items: center; gap: 4px; }
+      .climate[hidden] { display: none; }
+      .climate-step { width: 28px; height: 28px; border: 1px solid var(--divider-color, #ddd); border-radius: 50%; background: var(--card-background-color, #fff); color: var(--primary-text-color, #212121); font-size: 1rem; line-height: 1; cursor: pointer; }
+      .climate-step:disabled { cursor: default; opacity: 0.5; }
+      .climate-step:focus-visible { outline: 2px solid var(--primary-color, #03a9f4); outline-offset: 2px; }
+      .climate-target { min-width: 3.5em; text-align: center; color: var(--primary-text-color, #212121); white-space: nowrap; }
       .empty { display: grid; justify-items: center; gap: 8px; padding: 32px 16px; text-align: center; }
       .empty ha-icon { --mdc-icon-size: 40px; color: var(--secondary-text-color, #555); }
       .empty h2 { margin: 0; }
@@ -234,8 +312,15 @@ class HestiaCard extends HTMLElement {
             toggle.addEventListener('change', () => this.#toggle(id));
             row.append(toggle);
           }
+          const name = this.#hass?.states?.[id]?.attributes?.friendly_name ?? id;
+          const climate = id.split('.')[0] === 'climate' ? climateControls(this.#hass, name) : undefined;
+          if (climate) {
+            climate.decrease.addEventListener('click', () => this.#setTarget(id, -1));
+            climate.increase.addEventListener('click', () => this.#setTarget(id, 1));
+            row.append(climate.group);
+          }
           entries.append(row);
-          this.#states.set(id, { label, state, icon, toggle });
+          this.#states.set(id, { label, state, icon, toggle, climate });
         }
         rooms.append(section);
       }
