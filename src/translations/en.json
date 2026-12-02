@@ -48,7 +48,8 @@
   "onboarding.moveDown": "Move {room} down",
   "onboarding.back": "Back",
   "onboarding.next": "Next",
-  "onboarding.finish": "Create dashboard",
-  "onboarding.noDevicesSelected": "Select at least one device before creating the dashboard.",
+  "onboarding.finish": "Apply to this card",
+  "onboarding.applied": "Rooms chosen. This card cannot save itself, so nothing is stored yet: open Edit dashboard, then open this card's editor (or add the card again from Add card) and press Save.",
+  "onboarding.noDevicesSelected": "Select at least one device before applying it to the card.",
   "onboarding.adminOnly": "Only a Home Assistant administrator can set up this card. Ask an admin to choose your rooms and devices."
 }

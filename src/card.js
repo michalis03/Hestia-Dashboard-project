@@ -17,6 +17,10 @@ function element(tagName, text) {
   return node;
 }
 
+// `logbook/get_events` reports `when` in Unix seconds. Accept a string or an
+// ISO timestamp as well, so a future Home Assistant change cannot break this.
+const toDate = (when) => new Date(typeof when === 'number' ? when * 1000 : when);
+
 function climateControls(hass, name) {
   const group = document.createElement('div');
   group.className = 'climate';
@@ -301,14 +305,15 @@ class HestiaCard extends HTMLElement {
     const span = Math.max(end.getTime() - start.getTime(), 1);
     const shown = events
       .filter((event) => event?.entity_id && event.when && event.state !== undefined)
-      .sort((left, right) => new Date(left.when) - new Date(right.when));
+      .map((event) => ({ event, when: toDate(event.when) }))
+      .filter(({ when }) => !Number.isNaN(when.getTime()))
+      .sort((left, right) => left.when - right.when);
     if (!shown.length) {
       this.#timelineMessage.textContent = localize(this.#hass, 'card.timelineEmpty');
       return;
     }
     this.#timelineMessage.textContent = '';
-    for (const event of shown) {
-      const when = new Date(event.when);
+    for (const { event, when } of shown) {
       const name = this.#hass?.states?.[event.entity_id]?.attributes?.friendly_name
         ?? event.name
         ?? event.entity_id;
