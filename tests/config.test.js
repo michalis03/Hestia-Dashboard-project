@@ -67,4 +67,26 @@ test('keeps floor plan images inside /local/', () => {
   assert.throws(() => validateFloorplan({ image: '/config/www/plan.png', rooms }, floorplanRooms), /local/);
   assert.throws(() => validateFloorplan({ image: '/local/../secret.png', rooms }, floorplanRooms), /local/);
   assert.throws(() => validateFloorplan({ image: '', rooms }, floorplanRooms), /local/);
+  assert.throws(() => validateFloorplan({ image: '/local/a b.png', rooms }, floorplanRooms), /local/);
+  assert.throws(() => validateFloorplan({ image: '/local/a\tb.png', rooms }, floorplanRooms), /local/);
+  assert.throws(() => validateFloorplan({ image: 42, rooms }, floorplanRooms), /local/);
+});
+
+test('validates the decoded image path so encoded traversal is rejected', () => {
+  const rooms = {};
+  // Browsers resolve /local/ after percent-decoding, so these would escape if checked raw.
+  assert.throws(() => validateFloorplan({ image: '/local/%2e%2e/secret.png', rooms }, floorplanRooms), /local/);
+  assert.throws(() => validateFloorplan({ image: '/local/%2E%2E/secret.png', rooms }, floorplanRooms), /local/);
+  // Double encoding is rejected because '%' remains after one decode.
+  assert.throws(() => validateFloorplan({ image: '/local/%252e%252e/a.png', rooms }, floorplanRooms), /local/);
+  // A malformed escape sequence is rejected.
+  assert.throws(() => validateFloorplan({ image: '/local/%zz.png', rooms }, floorplanRooms), /local/);
+});
+
+test('stores the decoded image path and allows an encoded separator inside /local/', () => {
+  const rooms = { studio: { x: 0, y: 0, width: 10, height: 10 } };
+  assert.deepEqual(
+    validateFloorplan({ image: '/local/a%2fb.png', rooms }, floorplanRooms),
+    { image: '/local/a/b.png', rooms: { studio: { x: 0, y: 0, width: 10, height: 10 } } },
+  );
 });
