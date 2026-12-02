@@ -21,7 +21,8 @@ The Community Edition is licensed under MIT. Preserve the copyright and license 
 - Synthetic-DOM tests cover the climate panel: formatted current and target temperatures, the HVAC mode, plus and minus calls to `climate.set_temperature`, the step default, minimum and maximum clamping, disabled controls for unavailable entities, hidden controls for missing ones and localized labels.
 - Synthetic-DOM tests cover the first-run onboarding wizard: it appears only when the card has no configuration, shows rooms discovered from areas, asks non-admins to contact an administrator, lets an administrator choose rooms and devices, rename and reorder rooms, emits the same `config-changed` event as the editor, refuses to save when no device is selected, is localized into Greek, is not shown when a saved configuration exists, and recovers when the area and entity registries arrive after an empty first `hass`.
 - Unit tests cover the version 2 configuration schema, the migration from version 1 and room icon validation; synthetic-DOM tests cover the editor's room move buttons (saved order, end states, unapplied edits kept), the room icon input and its rejection of anything that is not an `mdi:` icon, and the card's room icon.
-- Synthetic-DOM tests cover the optional floor plan: the card draws the saved `/local/` image and the room areas at their percentage positions, glows a room while any of its lights is on, opens more-info for the room's first light, and localizes the labels; the editor restores a saved plan, places a room by clicking the preview, keeps areas inside the plan at the edges, removes a room while keeping the image, refuses an image outside `/local/` and an area naming an unknown room, and localizes its controls; unit tests cover the floor plan layout validation.
+- Synthetic-DOM tests cover the optional day timeline: it is off unless `timeline: true`, requests today's logbook events for the configured entities through `hass.callWS`, renders one marker and one entry per event, requests only once while `hass` keeps updating, ignores a response from a render that has been replaced, shows an empty message, survives a rejected request and is localized into Greek.
+- Synthetic-DOM tests cover the optional floor plan: the card draws the saved `/local/` image and the room areas at their percentage positions, grows the coordinate box to the image's own aspect ratio when it loads, glows a room while any of its lights is on, opens more-info for the room's first light, and localizes the labels; the editor restores a saved plan, places a room by clicking the preview, keeps areas inside the plan at the edges, removes a room while keeping the image, refuses an image outside `/local/` and an area naming an unknown room, and localizes its controls; unit tests cover the floor plan layout validation.
 
 ## Pending
 
@@ -46,6 +47,8 @@ The climate panel has not been checked in a live Home Assistant installation.
 The first-run onboarding wizard has not been checked in a live Home Assistant installation, and its administrator check has not been tried with a real non-admin user.
 
 Room ordering and room icons have not been checked in a live Home Assistant installation.
+
+The day timeline has not been checked against a live Home Assistant instance or the real logbook API.
 
 The floor plan has not been checked in a live Home Assistant installation or with a real uploaded image; its click-to-place interaction has only been exercised in a synthetic DOM.
 
