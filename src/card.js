@@ -1,6 +1,7 @@
 import { cardType, validateConfig } from './config.js';
 import { HestiaEditor } from './editor.js';
 import { localize } from './localize.js';
+import { onboardingTag } from './onboarding.js';
 import { summarizeRoom } from './summary.js';
 
 const tag = 'hestia-community';
@@ -42,8 +43,10 @@ function emptyState(hass) {
 }
 
 class HestiaCard extends HTMLElement {
+  #config;
   #rooms;
   #hass;
+  #onboarding;
   #states = new Map();
   #summaries = new Map();
 
@@ -65,12 +68,14 @@ class HestiaCard extends HTMLElement {
   }
 
   setConfig(config) {
+    this.#config = config;
     this.#rooms = config.hestia === undefined ? undefined : validateConfig(config.hestia).rooms;
     this.#render();
   }
 
   set hass(hass) {
     this.#hass = hass;
+    if (this.#onboarding) this.#onboarding.hass = hass;
     this.#updateStates();
   }
 
@@ -142,6 +147,7 @@ class HestiaCard extends HTMLElement {
   #render() {
     this.#states.clear();
     this.#summaries.clear();
+    this.#onboarding = undefined;
     const style = element('style', `
       :host { display: block; color: var(--primary-text-color, #212121); }
       ha-card {
@@ -176,11 +182,32 @@ class HestiaCard extends HTMLElement {
       .empty ha-icon { --mdc-icon-size: 40px; color: var(--secondary-text-color, #555); }
       .empty h2 { margin: 0; }
       .empty p { margin: 0; max-width: 32ch; color: var(--secondary-text-color, #555); }
+      hestia-community-onboarding { display: grid; gap: 10px; }
+      hestia-community-onboarding .step { margin: 0; color: var(--secondary-text-color, #555); font-size: 0.85rem; }
+      hestia-community-onboarding h2 { margin: 0; }
+      hestia-community-onboarding p { margin: 0; color: var(--secondary-text-color, #555); }
+      hestia-community-onboarding .list { display: grid; gap: 6px; }
+      hestia-community-onboarding fieldset { margin: 0; padding: 8px 12px; border: 1px solid var(--divider-color, #ddd); border-radius: 8px; }
+      hestia-community-onboarding fieldset label, hestia-community-onboarding .list > label { display: block; }
+      hestia-community-onboarding .order-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 8px; }
+      hestia-community-onboarding input[type="text"] { box-sizing: border-box; width: 100%; padding: 4px 6px; color: var(--primary-text-color, #212121); background: var(--card-background-color, #fff); border: 1px solid var(--divider-color, #ddd); border-radius: 6px; }
+      hestia-community-onboarding .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+      hestia-community-onboarding .actions button { padding: 6px 12px; border: 1px solid var(--divider-color, #ddd); border-radius: 6px; background: var(--card-background-color, #fff); color: var(--primary-text-color, #212121); cursor: pointer; }
+      hestia-community-onboarding .actions button.primary { border-color: transparent; background: var(--primary-color, #03a9f4); color: var(--text-primary-color, #fff); }
+      hestia-community-onboarding .actions button:disabled { cursor: default; opacity: 0.5; }
+      hestia-community-onboarding .actions button:focus-visible { outline: 2px solid var(--primary-color, #03a9f4); outline-offset: 2px; }
     `);
     const card = document.createElement('ha-card');
     card.append(element('h1', localize(this.#hass, 'card.title')));
     if (!this.#rooms?.length) {
-      card.append(emptyState(this.#hass));
+      if (this.#config?.hestia === undefined) {
+        this.#onboarding = document.createElement(onboardingTag);
+        this.#onboarding.config = this.#config;
+        if (this.#hass) this.#onboarding.hass = this.#hass;
+        card.append(this.#onboarding);
+      } else {
+        card.append(emptyState(this.#hass));
+      }
     } else {
       const rooms = document.createElement('div');
       rooms.className = 'rooms';
