@@ -3,6 +3,7 @@ import { HestiaEditor } from './editor.js';
 import { localize } from './localize.js';
 import { onboardingTag } from './onboarding.js';
 import { summarizeRoom } from './summary.js';
+import { sunPhaseFor, sunPhasePalettes, sunThemeVariables } from './sun-theme.js';
 
 const tag = 'hestia-community';
 const editorTag = 'hestia-community-editor';
@@ -77,6 +78,7 @@ class HestiaCard extends HTMLElement {
   #floorplan;
   #floorplanTitle;
   #floorplanRooms = new Map();
+  #sunTheme = false;
   #states = new Map();
   #summaries = new Map();
 
@@ -100,10 +102,12 @@ class HestiaCard extends HTMLElement {
   setConfig(config) {
     this.#config = config;
     this.#timeline = config.timeline === true;
+    this.#sunTheme = config.theme === 'sun';
     this.#rooms = config.hestia === undefined ? undefined : validateConfig(config.hestia).rooms;
     this.#floorplan = config.floorplan === undefined || !this.#rooms?.length
       ? undefined
       : validateFloorplan(config.floorplan, this.#rooms);
+    this.#applySunTheme();
     this.#render();
   }
 
@@ -115,6 +119,7 @@ class HestiaCard extends HTMLElement {
   }
 
   #updateStates() {
+    this.#applySunTheme();
     this.#updateSummaries();
     this.#updateFloorplan();
     for (const [id, { label, state, icon, toggle, climate }] of this.#states) {
@@ -189,6 +194,20 @@ class HestiaCard extends HTMLElement {
       entity_id: entityId,
       temperature: Math.round(next * 100) / 100,
     });
+  }
+
+  #applySunTheme() {
+    const phase = this.#sunTheme ? sunPhaseFor(this.#hass?.states?.['sun.sun']) : undefined;
+    if (!phase) {
+      this.removeAttribute('data-hestia-phase');
+      for (const property of Object.keys(sunThemeVariables)) this.style.removeProperty(property);
+      return;
+    }
+    this.setAttribute('data-hestia-phase', phase);
+    const palette = sunPhasePalettes[phase];
+    for (const [property, key] of Object.entries(sunThemeVariables)) {
+      this.style.setProperty(property, palette[key]);
+    }
   }
 
   #updateSummaries() {
