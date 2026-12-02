@@ -36,8 +36,13 @@ test('logs one styled banner line per load', () => {
   }
 });
 
-test('registers the card once even when the module is loaded twice', () => {
-  assert.equal(defineCalls, 2);
+test('registers the elements once even when the module is loaded twice', () => {
+  assert.equal(defineCalls, 3);
+  assert.deepEqual([...defined.keys()].sort(), [
+    'hestia-community',
+    'hestia-community-editor',
+    'hestia-community-onboarding',
+  ]);
   assert.deepEqual(window.customCards, [{
     type: 'hestia-community',
     name: 'Hestia Community Edition',
