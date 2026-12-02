@@ -44,3 +44,70 @@ export function validateConfig(value) {
   migrated.version = 2;
   return migrated;
 }
+
+const percent = (number) => typeof number === 'number' && Number.isFinite(number)
+  && number >= 0 && number <= 100;
+
+// Browsers and Home Assistant resolve /local/ URLs after percent-decoding, so a
+// raw check can be bypassed with an encoded traversal such as %2e%2e. Decode once
+// and validate the decoded path. Percent-encoding is deliberately not supported in
+// image paths, so anything still containing '%' after one decode is rejected too.
+function hasControlOrSpace(value) {
+  for (let i = 0; i < value.length; i += 1) {
+    const code = value.charCodeAt(i);
+    // ASCII controls and space, DEL, and any Unicode whitespace.
+    if (code <= 32 || code === 127 || /\s/.test(value[i])) return true;
+  }
+  return false;
+}
+
+function normalizeImagePath(value) {
+  if (typeof value !== 'string') {
+    throw new Error('A floor plan image must be a path inside /local/.');
+  }
+  let decoded;
+  try {
+    decoded = decodeURIComponent(value);
+  } catch {
+    // A malformed escape sequence (URIError) is never a valid path.
+    throw new Error('A floor plan image must be a path inside /local/.');
+  }
+  if (decoded.includes('%')
+    || !decoded.startsWith('/local/')
+    || decoded.includes('..')
+    || hasControlOrSpace(decoded)) {
+    throw new Error('A floor plan image must be a path inside /local/.');
+  }
+  return decoded;
+}
+
+// Floor plan areas are card-level display options, not part of the stored rooms.
+// Positions and sizes are percentages of the plan, so they work at every width.
+export function validateFloorplan(value, rooms) {
+  if (value === undefined) return undefined;
+  const withImage = exactFields(value, ['image', 'rooms']);
+  if (!withImage && !exactFields(value, ['rooms'])) {
+    throw new Error('Expected a floor plan with a room layout and an optional image path.');
+  }
+  // The saved configuration keeps the decoded path, never the raw encoding.
+  const image = withImage ? normalizeImagePath(value.image) : undefined;
+  if (value.rooms === null || typeof value.rooms !== 'object' || Array.isArray(value.rooms)) {
+    throw new Error('A floor plan needs a room layout keyed by room ID.');
+  }
+
+  const known = new Set(rooms.map((room) => room.id));
+  const layout = {};
+  for (const [id, area] of Object.entries(value.rooms)) {
+    if (!known.has(id)) {
+      throw new Error('A floor plan room must match a configured room.');
+    }
+    if (!exactFields(area, ['x', 'y', 'width', 'height'])
+      || !percent(area.x) || !percent(area.y) || !percent(area.width) || !percent(area.height)
+      || area.width === 0 || area.height === 0
+      || area.x + area.width > 100 || area.y + area.height > 100) {
+      throw new Error('A floor plan room needs x, y, width and height percentages that fit inside the plan.');
+    }
+    layout[id] = { x: area.x, y: area.y, width: area.width, height: area.height };
+  }
+  return { ...(withImage ? { image } : {}), rooms: layout };
+}
