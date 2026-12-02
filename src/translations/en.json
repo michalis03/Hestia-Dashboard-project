@@ -17,5 +17,20 @@
   "editor.applied": "Setup applied. Save this card to keep it.",
   "editor.invalidConfig": "{error} Restore valid configuration in the code editor.",
   "editor.apply": "Apply setup",
-  "editor.unassigned": "Unassigned devices"
+  "editor.unassigned": "Unassigned devices",
+  "onboarding.step": "Step {step} of 3",
+  "onboarding.roomsTitle": "Choose rooms",
+  "onboarding.roomsBody": "Select the rooms to show on this card. Rooms come from the areas in Home Assistant.",
+  "onboarding.noAreas": "No rooms with compatible devices were found. Create areas in Home Assistant, assign devices to them, then reopen this card.",
+  "onboarding.devicesTitle": "Choose devices",
+  "onboarding.devicesBody": "Uncheck any device you do not want to show in each room.",
+  "onboarding.orderTitle": "Name and order rooms",
+  "onboarding.orderBody": "Rename each room and use the arrows to change its order.",
+  "onboarding.moveUp": "Move {room} up",
+  "onboarding.moveDown": "Move {room} down",
+  "onboarding.back": "Back",
+  "onboarding.next": "Next",
+  "onboarding.finish": "Create dashboard",
+  "onboarding.noDevicesSelected": "Select at least one device before creating the dashboard.",
+  "onboarding.adminOnly": "Only a Home Assistant administrator can set up this card. Ask an admin to choose your rooms and devices."
 }
