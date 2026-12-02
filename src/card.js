@@ -3,6 +3,7 @@ import { saveSetup } from './dashboard.js';
 import { HestiaEditor } from './editor.js';
 import { localize } from './localize.js';
 import { onboardingTag } from './onboarding.js';
+import { createShell } from './shell.js';
 import { summarizeRoom } from './summary.js';
 import { sunPhaseFor, sunPhasePalettes, sunThemeVariables } from './sun-theme.js';
 
@@ -71,9 +72,14 @@ function emptyState(hass) {
 
 class HestiaCard extends HTMLElement {
   #config;
+  #hestia;
   #rooms;
   #hass;
   #onboarding;
+  #shell;
+  #view = 'home';
+  #narrowQuery;
+  #narrowListener = (event) => this.#shell?.setCompact(event.matches);
   #timeline = false;
   #timelineRequested = false;
   #timelineTitle;
@@ -108,7 +114,8 @@ class HestiaCard extends HTMLElement {
     this.#config = config;
     this.#timeline = config.timeline === true;
     this.#sunTheme = config.theme === 'sun';
-    this.#rooms = config.hestia === undefined ? undefined : validateConfig(config.hestia).rooms;
+    this.#hestia = config.hestia === undefined ? undefined : validateConfig(config.hestia);
+    this.#rooms = this.#hestia?.rooms;
     this.#floorplan = config.floorplan === undefined || !this.#rooms?.length
       ? undefined
       : validateFloorplan(config.floorplan, this.#rooms);
@@ -132,6 +139,7 @@ class HestiaCard extends HTMLElement {
     this.#applySunTheme();
     this.#updateSummaries();
     this.#updateFloorplan();
+    this.#shell?.update(this.#hass);
     for (const [id, { label, state, icon, toggle, climate }] of this.#states) {
       const entity = this.#hass?.states?.[id];
       const name = entity?.attributes?.friendly_name ?? id;
@@ -368,11 +376,37 @@ class HestiaCard extends HTMLElement {
       }
       h1 { margin: 0 0 18px; font-size: 1.4rem; font-weight: 500; }
       h2 { margin: 0 0 12px; font-size: 1rem; font-weight: 500; }
+      .app { display: grid; gap: 16px; }
+      .app-header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+      .app-header .greeting { margin: 0; flex: 1 1 12rem; }
+      .clock { display: flex; flex-direction: column; color: var(--secondary-text-color, #555); font-variant-numeric: tabular-nums; }
+      .clock-time { font-size: 1.2rem; color: var(--primary-text-color, #212121); }
+      .clock-date { font-size: 0.8rem; }
+      .weather-chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; background: var(--secondary-background-color, #f5f5f5); color: var(--secondary-text-color, #555); font-size: 0.85rem; }
+      .weather-chip[hidden] { display: none; }
+      .weather-chip ha-icon { --mdc-icon-size: 20px; }
+      .header-action { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border: 1px solid var(--divider-color, #ddd); border-radius: 999px; background: var(--card-background-color, #fff); color: var(--primary-text-color, #212121); cursor: pointer; }
+      .app-body { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: 16px; }
+      .rail { display: flex; flex-direction: column; gap: 8px; padding: 8px; border-radius: 12px; background: var(--secondary-background-color, #f5f5f5); }
+      .rail-tabs, .rail-actions { display: flex; flex-direction: column; gap: 4px; }
+      .rail-tab, .rail-action { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border: 0; border-radius: 8px; background: transparent; color: var(--primary-text-color, #212121); font: inherit; text-align: start; cursor: pointer; }
+      .rail-tab ha-icon, .rail-action ha-icon { --mdc-icon-size: 20px; flex: none; }
+      .rail-tab:hover, .rail-action:hover { background: var(--card-background-color, #fff); }
+      .rail-tab[aria-current="page"] { background: var(--primary-color, #03a9f4); color: var(--text-primary-color, #fff); }
+      .rail-tab:focus-visible, .rail-action:focus-visible, .header-action:focus-visible, .panel:focus-visible { outline: 2px solid var(--primary-color, #03a9f4); outline-offset: 2px; }
+      .rail-compact .label { display: none; }
+      .rail-compact { align-items: center; }
+      .app-compact .app-body { grid-template-columns: 1fr; }
+      .app-compact .rail { flex-direction: row; justify-content: space-between; }
+      .app-compact .rail-tabs, .app-compact .rail-actions { flex-direction: row; }
+      .panels { min-width: 0; }
+      .panel[hidden] { display: none; }
+      .placeholder { margin: 0; color: var(--secondary-text-color, #555); }
       .rooms { display: grid; grid-template-columns: 1fr; gap: 12px; }
       @media (min-width: 600px) {
         .rooms { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
       }
-      section { padding: 16px; border: 1px solid var(--divider-color, #ddd); border-radius: var(--ha-card-border-radius, 12px); }
+      .rooms > section { padding: 16px; border: 1px solid var(--divider-color, #ddd); border-radius: var(--ha-card-border-radius, 12px); }
       .room-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
       .room-header h2 { margin: 0; min-width: 0; }
       .room-title { display: flex; align-items: center; gap: 6px; min-width: 0; }
@@ -431,8 +465,12 @@ class HestiaCard extends HTMLElement {
       hestia-community-onboarding .actions button:focus-visible { outline: 2px solid var(--primary-color, #03a9f4); outline-offset: 2px; }
     `);
     const card = document.createElement('ha-card');
-    card.append(element('h1', localize(this.#hass, 'card.title')));
+    let panel = card;
     if (!this.#rooms?.length) {
+      this.#shell = undefined;
+      this.#narrowQuery?.removeEventListener?.('change', this.#narrowListener);
+      this.#narrowQuery = undefined;
+      card.append(element('h1', localize(this.#hass, 'card.title')));
       if (this.#config?.hestia === undefined) {
         this.#onboarding = document.createElement(onboardingTag);
         this.#onboarding.config = this.#config;
@@ -447,6 +485,28 @@ class HestiaCard extends HTMLElement {
         card.append(emptyState(this.#hass));
       }
     } else {
+      this.#narrowQuery?.removeEventListener?.('change', this.#narrowListener);
+      this.#narrowQuery = typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+        ? window.matchMedia('(max-width: 600px)')
+        : undefined;
+      this.#shell = createShell({
+        hass: this.#hass,
+        hestia: this.#hestia ?? {},
+        view: this.#view,
+        compact: this.#narrowQuery?.matches === true,
+        onAuto: () => this.dispatchEvent(new CustomEvent('hestia-auto', {
+          bubbles: true,
+          composed: true,
+        })),
+        onSelect: (view) => { this.#view = view; },
+      });
+      this.#narrowQuery?.addEventListener?.('change', this.#narrowListener);
+      card.append(this.#shell.root);
+      // Until the House tab's plan lands in its own item, the room overview
+      // stays inside that tab so nothing the card already does is lost.
+      panel = this.#shell.panels.get('house');
+      panel.append(element('h1', localize(this.#hass, 'card.title')));
+
       const rooms = document.createElement('div');
       rooms.className = 'rooms';
       for (const room of this.#rooms) {
@@ -521,7 +581,7 @@ class HestiaCard extends HTMLElement {
         }
         rooms.append(section);
       }
-      card.append(rooms);
+      panel.append(rooms);
       if (this.#floorplan && Object.keys(this.#floorplan.rooms).length) {
         const floorplan = document.createElement('section');
         floorplan.className = 'floorplan';
@@ -562,7 +622,7 @@ class HestiaCard extends HTMLElement {
           this.#floorplanRooms.set(room.id, { button, entityIds: room.entities, name: room.label });
         }
         floorplan.append(canvas);
-        card.append(floorplan);
+        panel.append(floorplan);
       }
       if (this.#timeline) {
         const timeline = document.createElement('section');
@@ -575,7 +635,7 @@ class HestiaCard extends HTMLElement {
         this.#timelineMessage = element('p', '');
         this.#timelineMessage.className = 'timeline-empty';
         timeline.append(this.#timelineTitle, this.#timelineTrack, this.#timelineList, this.#timelineMessage);
-        card.append(timeline);
+        panel.append(timeline);
       }
     }
     this.shadowRoot.replaceChildren(style, card);

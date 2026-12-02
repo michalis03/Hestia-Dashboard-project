@@ -170,7 +170,7 @@ function makeSummaryCard(states, locale) {
 }
 
 function roomChips(card, index = 0) {
-  return [...card.shadowRoot.querySelectorAll('section')[index].querySelectorAll('.chip')];
+  return [...card.shadowRoot.querySelectorAll('.rooms > section')[index].querySelectorAll('.chip')];
 }
 
 test('shows states formatted by hass.formatEntityState', () => {
@@ -417,4 +417,71 @@ test('shows a room icon when the configuration has one', () => {
   assert.equal(icon.getAttribute('icon'), 'mdi:sofa');
   assert.equal(icon.getAttribute('aria-hidden'), 'true');
   assert.equal(card.shadowRoot.querySelector('.room-title h2').textContent, 'Sample room');
+});
+
+test('mounts the app shell and keeps the room overview in the House tab', () => {
+  const card = makeCard({ states: states(), formatEntityState: (entity) => entity.state });
+  assert.ok(card.shadowRoot.querySelector('.app'), 'shell is rendered');
+  assert.equal(card.shadowRoot.querySelectorAll('.rail-tab').length, 5);
+  const home = card.shadowRoot.querySelector('#hestia-panel-home');
+  const house = card.shadowRoot.querySelector('#hestia-panel-house');
+  assert.ok(house.querySelector('.rooms'), 'room overview sits in the House tab');
+  assert.equal(rows(card).length, 8);
+  assert.equal(home.hidden, false);
+  assert.equal(house.hidden, true);
+
+  card.shadowRoot.querySelector('#hestia-tab-house').click();
+  assert.equal(house.hidden, false);
+  assert.equal(home.hidden, true);
+});
+
+test('does not render the shell for a card without rooms', () => {
+  const card = document.createElement('hestia-community');
+  card.setConfig({ type: 'custom:hestia-community', hestia: { version: 3, rooms: [] } });
+  card.hass = { states: {}, locale: { language: 'en' } };
+  document.body.append(card);
+  assert.equal(card.shadowRoot.querySelector('.app'), null);
+  assert.ok(card.shadowRoot.querySelector('.empty'));
+});
+
+test('dispatches hestia-auto from the shell Auto button', () => {
+  const card = makeCard({ states: states(), formatEntityState: (entity) => entity.state });
+  let calls = 0;
+  card.addEventListener('hestia-auto', () => { calls += 1; });
+  card.shadowRoot.querySelectorAll('.rail-action')[1].click();
+  assert.equal(calls, 1);
+});
+
+test('keeps the selected tab across a re-render', () => {
+  const card = makeCard({ states: states() });
+  card.shadowRoot.querySelector('#hestia-tab-climate').click();
+  assert.equal(card.shadowRoot.querySelector('#hestia-panel-climate').hidden, false);
+  card.setConfig(config);
+  assert.equal(card.shadowRoot.querySelector('#hestia-panel-climate').hidden, false);
+  assert.equal(card.shadowRoot.querySelector('#hestia-tab-climate').getAttribute('aria-current'), 'page');
+});
+
+test('collapses the rail when the viewport query matches and follows it', () => {
+  const listeners = [];
+  const original = window.matchMedia;
+  window.matchMedia = (query) => {
+    assert.equal(query, '(max-width: 600px)');
+    return {
+      matches: true,
+      addEventListener: (type, listener) => listeners.push({ type, listener }),
+      removeEventListener: () => {},
+    };
+  };
+  try {
+    const card = makeCard({ states: states() });
+    const app = card.shadowRoot.querySelector('.app');
+    assert.equal(app.classList.contains('app-compact'), true);
+    assert.equal(card.shadowRoot.querySelector('.rail').classList.contains('rail-compact'), true);
+    assert.equal(listeners.length, 1);
+    assert.equal(listeners[0].type, 'change');
+    listeners[0].listener({ matches: false });
+    assert.equal(app.classList.contains('app-compact'), false);
+  } finally {
+    window.matchMedia = original;
+  }
 });
