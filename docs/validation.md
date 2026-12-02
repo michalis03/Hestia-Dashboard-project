@@ -74,4 +74,4 @@ The sun theme has not been viewed in a live Home Assistant installation or a rea
 
 The app shell has not been checked in a live Home Assistant installation or a real browser; its rail, header, tab switching and compact layout have only been exercised in a synthetic DOM.
 
-[Home Assistant custom card documentation](https://contributors.home-assistant.io/frontend/custom-ui/card/) · [Marketplace dashboard packaging](https://contributors.home-assistant.io/guides/dashboard/)
+[Home Assistant custom card documentation](https://contributors.home-assistant.io/frontend/custom-ui/card/) · [Marketplace dashboard packaging](https://contributors.home-assistant.io/marketplace/guides/dashboard/)
