@@ -26,10 +26,14 @@ The Community Edition is licensed under MIT. Preserve the copyright and license 
 - Unit tests cover floor plan image path validation on the percent-decoded value: encoded and mixed-case `..` traversal, double encoding, a malformed escape sequence and whitespace are rejected, while a plain `/local/` path and an encoded separator that stays inside `/local/` are accepted and stored decoded.
 - Synthetic-DOM tests cover the optional sun theme: the card selects the day, dusk or night palette from the `sun.sun` elevation, switches it in place, keeps the Home Assistant theme when `sun.sun` is missing or unusable, and clears the palette when the option is removed; unit tests cover the phase thresholds and WCAG AA contrast for every text pair in all three palettes.
 - Unit tests cover the release helper: valid and invalid tags, a tag that does not match the `package.json` version, notes extraction for a released version, a missing section and an empty section. With `package.json` at `0.1.0`, `node scripts/release-info.js check-tag v0.1.0` passed, `node scripts/release-info.js check-tag v0.1.1` failed, and `node scripts/release-info.js notes` printed the `[0.1.0]` section.
+- The `Release Hestia` workflow ran on the `v0.1.0` tag at `1daa5c0` and every step passed. Its tag check accepted `v0.1.0` against `package.json` 0.1.0, and it published the GitHub release for `v0.1.0` with `hestia-community.js` attached and the `[0.1.0]` changelog section as its notes.
+- The HACS validation step in CI passed on `main` with the released `hestia-community.js` asset present, and it is blocking again now that the release exists.
 
 ## Pending
 
-Marketplace and legacy HACS installation and upgrades, additional browser engines, non-admin permissions, and feature coverage beyond the first room overview remain to be tested.
+Marketplace installation, additional browser engines, non-admin permissions, and feature coverage beyond the first room overview remain to be tested.
+
+Installing the card through HACS as a custom repository and upgrading it through HACS have not been tried. Upgrading an existing installation to 0.1.0 has not been tried either, and neither flow has been exercised in a live Home Assistant UI.
 
 The version banner and the card-picker entry have not been observed in a live Home Assistant installation.
 
@@ -56,9 +60,5 @@ The day timeline has not been checked against a live Home Assistant instance or 
 The floor plan has not been checked in a live Home Assistant installation or with a real uploaded image; its click-to-place interaction has only been exercised in a synthetic DOM.
 
 The sun theme has not been viewed in a live Home Assistant installation or a real browser; its contrast is computed from the palette values rather than measured on screen.
-
-The release workflow in `.github/workflows/release.yml` has not run on GitHub Actions. No `v0.1.0` tag or GitHub release exists yet, so its checks, its tag-to-`package.json` verification and the `hestia-community.js` release asset have not been observed end to end.
-
-The HACS validation step in CI is non-blocking until the first release exists. HACS expects `hestia-community.js` as a release asset and `dist/` is not committed, so that step cannot be relied on until v0.1.0 is published.
 
 [Home Assistant custom card documentation](https://contributors.home-assistant.io/frontend/custom-ui/card/) · [Marketplace dashboard packaging](https://contributors.home-assistant.io/marketplace/guides/dashboard/)
