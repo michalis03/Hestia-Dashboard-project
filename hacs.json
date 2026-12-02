@@ -1,4 +1,6 @@
 {
   "name": "Hestia Community Edition",
-  "filename": "hestia-community.js"
+  "filename": "hestia-community.js",
+  "render_readme": true,
+  "homeassistant": "2026.11.0"
 }
