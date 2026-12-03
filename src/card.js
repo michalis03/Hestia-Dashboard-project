@@ -4,6 +4,7 @@ import { HestiaEditor } from './editor.js';
 import { localize } from './localize.js';
 import { onboardingTag } from './onboarding.js';
 import { createPlanEditor } from './plan-editor.js';
+import { generateDefaultPlan, isPlanEmpty } from './plan-layout.js';
 import { createShell } from './shell.js';
 import { summarizeRoom } from './summary.js';
 import { sunPhasePalettes, sunThemeVariables } from './sun-theme.js';
@@ -123,6 +124,11 @@ class HestiaCard extends HTMLElement {
     this.#timeline = config.timeline === true;
     this.#hestia = config.hestia === undefined ? undefined : validateConfig(config.hestia);
     this.#rooms = this.#hestia?.rooms;
+    // A home that has not drawn a plan still gets a deterministic grid, so the
+    // House tab is useful on a fresh install. A drawn plan is never replaced.
+    if (this.#hestia && this.#rooms?.length && isPlanEmpty(this.#hestia.plan)) {
+      this.#hestia.plan = generateDefaultPlan(this.#rooms);
+    }
     this.#floorplan = config.floorplan === undefined || !this.#rooms?.length
       ? undefined
       : validateFloorplan(config.floorplan, this.#rooms);
