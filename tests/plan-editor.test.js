@@ -154,6 +154,25 @@ test('a wall snaps to an existing wall endpoint so corners are shared', async ()
   ]);
 });
 
+test('pointer placements snap to the whole-percent grid', async () => {
+  const editor = makeEditor();
+  const changes = collectChanges(editor);
+  const root = editor.querySelector('.plan-editor');
+  const canvas = canvasOf(root);
+
+  click(canvas, 10.4, 20.6);
+  click(canvas, 40.4, 20.6);
+  click(canvas, 40.4, 40.6);
+  press(root, 'Finish room');
+  press(root, 'Door');
+  click(canvas, 33.3, 66.6);
+  press(root, 'Save plan');
+  await settle();
+
+  assert.deepEqual(changes[0].hestia.plan.rooms[0].points, [[10, 21], [40, 21], [40, 41]]);
+  assert.deepEqual(changes[0].hestia.plan.doors, [{ x: 33, y: 67 }]);
+});
+
 test('devices are added, moved and removed without replacing the other marker', async () => {
   const editor = makeEditor();
   const changes = collectChanges(editor);
