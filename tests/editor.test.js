@@ -80,11 +80,11 @@ function press(root, label) {
   control.click();
 }
 
-test('first-time setup in the editor runs the three-step wizard and emits config-changed', () => {
+test('first-time setup in the editor runs the four-step wizard and emits config-changed', () => {
   const editor = makeEditor(newConfig);
   const wizard = editor.querySelector('hestia-community-onboarding');
   assert.ok(wizard, 'the wizard is rendered');
-  assert.equal(wizard.querySelector('.step').textContent, 'Step 1 of 3');
+  assert.equal(wizard.querySelector('.step').textContent, 'Step 1 of 4');
   const boxes = [...wizard.querySelectorAll('input[type="checkbox"]')];
   assert.equal(boxes.length, 1, 'step 1 lists rooms');
   assert.equal(boxes[0].closest('label').textContent, 'Sample room');
@@ -92,6 +92,7 @@ test('first-time setup in the editor runs the three-step wizard and emits config
   boxes[0].dispatchEvent(new window.Event('change'));
 
   const changes = collectChanges(editor);
+  press(wizard, 'Next');
   press(wizard, 'Next');
   press(wizard, 'Next');
   press(wizard, 'Apply to this card');
