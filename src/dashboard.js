@@ -7,6 +7,21 @@ import { cardType } from './config.js';
 
 const stacks = new Set(['vertical-stack', 'horizontal-stack']);
 
+// Dashboard reads return fresh objects, so a card cannot be found by identity.
+// Compare the plain configuration instead; key order differs between writes on
+// some Home Assistant versions.
+function sameConfig(left, right) {
+  if (left === right) return true;
+  if (left === null || right === null || typeof left !== 'object' || typeof right !== 'object') {
+    return false;
+  }
+  if (Array.isArray(left) !== Array.isArray(right)) return false;
+  const leftKeys = Object.keys(left);
+  const rightKeys = Object.keys(right);
+  if (leftKeys.length !== rightKeys.length) return false;
+  return leftKeys.every((key) => Object.hasOwn(right, key) && sameConfig(left[key], right[key]));
+}
+
 // The default dashboard lives under /lovelace/; every other dashboard uses its
 // url_path as the first path segment. `null` is what `lovelace/config` expects
 // for the default dashboard. A missing view segment means the first view.
@@ -86,8 +101,10 @@ export function hestiaCards(view) {
 }
 
 // Writes a completed setup into the one Hestia card in the current view that
-// has no configuration. Every refusal leaves the dashboard untouched: nothing
-// is written, and the caller shows the editor instructions instead.
+// has no configuration. `options.current` targets an already configured card
+// instead, matched by the configuration the caller is rendering, so the plan
+// editor can save from the House tab. Every refusal leaves the dashboard
+// untouched: nothing is written, and the caller shows the editor instructions.
 export async function saveSetup(hass, setup, options = {}) {
   if (hass?.user?.is_admin !== true) return { ok: false, reason: 'not-admin' };
   if (typeof hass?.callWS !== 'function') return { ok: false, reason: 'unsupported' };
@@ -110,7 +127,9 @@ export async function saveSetup(hass, setup, options = {}) {
   const view = findView(config, viewPath);
   if (!view) return { ok: false, reason: 'view-not-found' };
 
-  const candidates = hestiaCards(view).filter(({ config: card }) => card.hestia === undefined);
+  const candidates = hestiaCards(view).filter(({ config: card }) => (options.current
+    ? card.hestia !== undefined && sameConfig(card, options.current)
+    : card.hestia === undefined));
   if (candidates.length !== 1) return { ok: false, reason: 'card-not-unique' };
 
   const [{ path }] = candidates;
