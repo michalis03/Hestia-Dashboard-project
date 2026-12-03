@@ -66,6 +66,16 @@ Update `docs/validation.md` only with things you actually verified. Never mark s
 - Pick the lowest-numbered open issue in the earliest milestone that is not labelled `blocked` or `needs-maintainer` and has no open pull request.
 - Decide naming, design and scope questions yourself, choosing the simplest option that fits the roadmap, and explain the choice in the pull request. Use `needs-maintainer` only for things no agent can do: repository settings, the license, `AGENTS.md`, or anything that needs the maintainer's own accounts. Where a roadmap item says to hand something to the maintainer, the Release Manager does it instead unless it needs that kind of access.
 
+## Working order for v0.4.0 (maintainer rule)
+
+When a v0.4.0 item finishes, the next one starts straight away; never wait for the next scheduled run.
+
+- When a Developer pull request is approved, merged, or waiting on review, the Developer immediately starts the next open v0.4.0 issue, in this order: #71 default layout, #72 plan editor, #73 room panel, then #80 release preparation (only after all the others are merged).
+- Review fixes and rebases always come first. A rebase is required when an approved pull request conflicts with `main` after another pull request merged.
+- At most two open feature pull requests at a time, so rebases stay small.
+- Each finished step triggers the next agent through the on-demand hand-off tasks.
+- Keep briefs short and never run duplicate work.
+
 ## The team
 
 | Agent | Does | Never |

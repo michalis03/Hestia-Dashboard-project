@@ -127,10 +127,11 @@ function saveCall(calls) {
   return calls.find((call) => call.type === 'lovelace/config/save');
 }
 
-// Runs the three steps with the first discovered room selected.
+// Runs the four steps with the first discovered room selected.
 function completeWizard(card) {
   const element = wizard(card);
   check(boxes(element)[0]);
+  press(element, 'Next');
   press(element, 'Next');
   press(element, 'Next');
   press(element, 'Apply to this card');
@@ -156,11 +157,11 @@ function savedMasonry() {
   return config;
 }
 
-test('shows the three-step wizard to an administrator when the card has no configuration', () => {
+test('shows the four-step wizard to an administrator when the card has no configuration', () => {
   const card = makeCard({ type: 'custom:hestia-community' }, adminHass());
   const element = wizard(card);
   assert.ok(element, 'wizard is rendered');
-  assert.equal(element.querySelector('.step').textContent, 'Step 1 of 3');
+  assert.equal(element.querySelector('.step').textContent, 'Step 1 of 4');
   assert.equal(element.querySelector('h2').textContent, 'Choose rooms');
   const list = boxes(element);
   assert.equal(list.length, 2);
@@ -213,6 +214,7 @@ test('saves the selected rooms, devices, names and order straight to the dashboa
   names[0].value = 'Main room';
   names[0].dispatchEvent(new window.Event('input'));
   press(element, 'Move Sample room up');
+  press(element, 'Next');
   press(element, 'Apply to this card');
   await settle();
 
@@ -248,6 +250,7 @@ test('falls back to the editor steps when the card cannot save directly', async 
   check(boxes(element)[0]);
   press(element, 'Next');
   press(element, 'Next');
+  press(element, 'Next');
 
   const labels = [...element.querySelectorAll('.actions button')].map((node) => node.textContent);
   assert.ok(labels.includes('Apply to this card'), 'the final button says what it does');
@@ -272,6 +275,7 @@ test('localizes the apply button and the next step into Greek', async () => {
   check(boxes(element)[0]);
   press(element, 'Επόμενο');
   press(element, 'Επόμενο');
+  press(element, 'Επόμενο');
   press(element, 'Εφαρμογή σε αυτή την κάρτα');
   await settle();
   const status = element.querySelector('[role="status"]').textContent;
@@ -290,6 +294,7 @@ test('does not write when no device is selected', async () => {
     box.checked = false;
     box.dispatchEvent(new window.Event('change'));
   }
+  press(element, 'Next');
   press(element, 'Next');
   press(element, 'Apply to this card');
   await settle();
@@ -348,7 +353,7 @@ test('shows a message when no area has a compatible device', () => {
 test('localizes the wizard into Greek', () => {
   const card = makeCard({ type: 'custom:hestia-community' }, adminHass({ locale: { language: 'el' } }));
   const element = wizard(card);
-  assert.equal(element.querySelector('.step').textContent, 'Βήμα 1 από 3');
+  assert.equal(element.querySelector('.step').textContent, 'Βήμα 1 από 4');
   assert.equal(element.querySelector('h2').textContent, 'Επιλέξτε δωμάτια');
   assert.equal(element.querySelector('.actions button').textContent, 'Επόμενο');
 });
@@ -574,4 +579,194 @@ test('never calls the websocket for a non-admin user', () => {
   assert.match(element.textContent, /card editor/);
   assert.equal(element.querySelectorAll('button').length, 0, 'no button that cannot work');
   assert.equal(calls.length, 0, 'no read and no write');
+});
+
+function settingsHass() {
+  const hass = adminHass({
+    states: {
+      ...adminHass().states,
+      'weather.example_home': {
+        entity_id: 'weather.example_home',
+        state: 'sunny',
+        attributes: { friendly_name: 'Example weather' },
+      },
+      'todo.example_shopping': {
+        entity_id: 'todo.example_shopping',
+        state: '1',
+        attributes: { friendly_name: 'Example shopping' },
+      },
+      'media_player.example_speaker': {
+        entity_id: 'media_player.example_speaker',
+        state: 'idle',
+        attributes: { friendly_name: 'Example speaker' },
+      },
+      'input_boolean.example_house_empty': {
+        entity_id: 'input_boolean.example_house_empty',
+        state: 'off',
+        attributes: { friendly_name: 'Example house empty' },
+      },
+      'person.example_mike': {
+        entity_id: 'person.example_mike',
+        state: 'home',
+        attributes: { friendly_name: 'Sample person' },
+      },
+      'sensor.example_battery': {
+        entity_id: 'sensor.example_battery',
+        state: '20',
+        attributes: { friendly_name: 'Example battery', device_class: 'battery' },
+      },
+      'binary_sensor.example_door': {
+        entity_id: 'binary_sensor.example_door',
+        state: 'off',
+        attributes: { friendly_name: 'Example door', device_class: 'door' },
+      },
+    },
+  });
+  return hass;
+}
+
+function setting(element, label) {
+  const row = [...element.querySelectorAll('.settings-row')]
+    .find((node) => node.querySelector('span')?.textContent === label);
+  assert.ok(row, `setting ${label} exists`);
+  return row.querySelector('select, input, textarea');
+}
+
+function choose(control, value) {
+  control.value = value;
+  control.dispatchEvent(new window.Event('change'));
+}
+
+function type(control, value) {
+  control.value = value;
+  control.dispatchEvent(new window.Event('input'));
+}
+
+test('collects the app settings into a version 3 configuration', async () => {
+  window.happyDOM.setURL('https://example.test/lovelace/0');
+  const { hass, calls } = dashboardHass({ config: masonryDashboard() });
+  Object.assign(hass, settingsHass());
+  const card = makeCard({ type: 'custom:hestia-community' }, hass);
+  const element = wizard(card);
+
+  check(boxes(element)[0]);
+  press(element, 'Next');
+  press(element, 'Next');
+  press(element, 'Next');
+  assert.equal(element.querySelector('.step').textContent, 'Step 4 of 4');
+  assert.equal(element.querySelector('h2').textContent, 'App settings');
+
+  choose(setting(element, 'Weather entity'), 'weather.example_home');
+  choose(setting(element, 'Theme'), 'olive');
+  choose(setting(element, 'Shopping list'), 'todo.example_shopping');
+  choose(setting(element, 'Media player'), 'media_player.example_speaker');
+  choose(setting(element, '"House empty" entity'), 'input_boolean.example_house_empty');
+  type(setting(element, 'Announcement target'), 'notify.example_phone');
+  type(setting(element, 'Announcement phrases, one per line'), 'Dinner is ready\nLights out');
+  type(setting(element, 'Watch list (entity IDs, comma separated)'), 'sensor.example_battery, binary_sensor.example_door');
+
+  press(element, 'Add mood');
+  press(element, 'Add mood');
+  const moods = [...element.querySelectorAll('.mood-row')];
+  assert.equal(moods.length, 2);
+  const first = moods[0].querySelectorAll('input');
+  type(first[0], 'Reading');
+  type(first[1], 'mdi:book-open');
+  type(first[2], '#a33d12');
+  type(first[3], 'light.turn_on');
+  const second = moods[1].querySelectorAll('input');
+  type(second[0], 'Evening');
+  type(second[1], 'mdi:weather-sunset');
+  type(second[2], '#5f5144');
+  choose(moods[1].querySelector('select'), 'script');
+  type(second[3], 'script.example_evening');
+  second[4].checked = true;
+  second[4].dispatchEvent(new window.Event('change'));
+
+  choose(setting(element, 'Person entity'), 'person.example_mike');
+  type(setting(element, 'Home Assistant user'), 'Sample user');
+
+  press(element, 'Apply to this card');
+  await settle();
+  const save = saveCall(calls);
+  assert.ok(save, 'the dashboard is written');
+  assert.deepEqual(save.config.views[0].cards[1].hestia, {
+    version: 3,
+    rooms: [
+      { id: 'area-living', label: 'Sample room', entities: ['light.example_lamp', 'sensor.example_temperature'] },
+    ],
+    weather: 'weather.example_home',
+    theme: 'olive',
+    shoppingList: 'todo.example_shopping',
+    mediaPlayer: 'media_player.example_speaker',
+    houseEmpty: 'input_boolean.example_house_empty',
+    announcements: { target: 'notify.example_phone', phrases: ['Dinner is ready', 'Lights out'] },
+    moods: [
+      { name: 'Reading', icon: 'mdi:book-open', colour: '#a33d12', service: 'light.turn_on' },
+      { name: 'Evening', icon: 'mdi:weather-sunset', colour: '#5f5144', script: 'script.example_evening', confirm: true },
+    ],
+    watchList: ['sensor.example_battery', 'binary_sensor.example_door'],
+    presence: { person: 'person.example_mike', user: 'Sample user' },
+  });
+});
+
+test('leaves every optional setting out when it is not chosen', async () => {
+  window.happyDOM.setURL('https://example.test/lovelace/0');
+  const { hass, calls } = dashboardHass({ config: masonryDashboard() });
+  const card = makeCard({ type: 'custom:hestia-community' }, hass);
+  const element = wizard(card);
+  check(boxes(element)[0]);
+  press(element, 'Next');
+  press(element, 'Next');
+  press(element, 'Next');
+  press(element, 'Apply to this card');
+  await settle();
+  const hestia = saveCall(calls).config.views[0].cards[1].hestia;
+  assert.deepEqual(hestia, {
+    version: 3,
+    rooms: [
+      { id: 'area-living', label: 'Sample room', entities: ['light.example_lamp', 'sensor.example_temperature'] },
+    ],
+  });
+});
+
+test('opens an existing version 2 setup with its rooms and settings pre-filled', () => {
+  const element = document.createElement('hestia-community-onboarding');
+  element.mode = 'editor';
+  element.config = {
+    type: 'custom:hestia-community',
+    hestia: {
+      version: 2,
+      rooms: [{ id: 'area-living', label: 'Sample room', entities: ['light.example_lamp'] }],
+      theme: 'aegean',
+      weather: 'weather.example_home',
+    },
+  };
+  element.hass = settingsHass();
+  document.body.append(element);
+  assert.equal(boxes(element).length, 1);
+  assert.equal(boxes(element)[0].checked, true);
+  press(element, 'Next');
+  assert.ok(boxes(element).every((box) => box.checked));
+  press(element, 'Next');
+  assert.equal(element.querySelector('input[type="text"]').value, 'Sample room');
+  press(element, 'Next');
+  assert.equal(setting(element, 'Theme').value, 'aegean');
+  assert.equal(setting(element, 'Weather entity').value, 'weather.example_home');
+});
+
+test('refuses invalid app settings with the validation message', async () => {
+  window.happyDOM.setURL('https://example.test/lovelace/0');
+  const { hass, calls } = dashboardHass({ config: masonryDashboard() });
+  const card = makeCard({ type: 'custom:hestia-community' }, hass);
+  const element = wizard(card);
+  check(boxes(element)[0]);
+  press(element, 'Next');
+  press(element, 'Next');
+  press(element, 'Next');
+  type(setting(element, 'Watch list (entity IDs, comma separated)'), 'Battery');
+  press(element, 'Apply to this card');
+  await settle();
+  assert.equal(calls.length, 0);
+  assert.match(element.querySelector('[role="status"]').textContent, /entity IDs/);
 });
