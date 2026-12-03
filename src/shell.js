@@ -2,6 +2,7 @@
 // tests. Every node is built with the DOM helper; nothing here parses markup.
 import { h } from './dom.js';
 import { localize } from './localize.js';
+import { createPlanView } from './plan.js';
 
 export const shellTabs = [
   { id: 'home', key: 'shell.tabHome', icon: 'mdi:home-outline' },
@@ -175,6 +176,13 @@ export function createShell({
     }
   }
 
+  // The House tab's plan, when the configuration has one. The card keeps its
+  // room overview below it until the room panel item replaces that list.
+  const planView = hestia.plan && Array.isArray(hestia.rooms) && hestia.rooms.length
+    ? createPlanView({ hass, plan: hestia.plan, rooms: hestia.rooms })
+    : undefined;
+  if (planView) panels.get('house').append(planView.root);
+
   const root = h(
     'div',
     { class: 'app' },
@@ -248,6 +256,7 @@ export function createShell({
     }
 
     updateLabels(nextHass);
+    planView?.update(nextHass);
     select(current);
   }
 
