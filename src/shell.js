@@ -272,6 +272,7 @@ export function createShell({
     select,
     update,
     setCompact,
+    openRoom: (id, opener) => planView?.openRoom(id, opener),
   };
   update(hass, new Date());
   setCompact(compact);
