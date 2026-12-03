@@ -89,4 +89,4 @@ The generated default layout has not been checked in a live Home Assistant insta
 
 The House tab room panel has not been checked in a live Home Assistant installation or a real browser; its focus handling, light and climate controls and empty state have only been exercised in a synthetic DOM.
 
-[Home Assistant custom card documentation](https://contributors.home-assistant.io/frontend/custom-ui/card.html) · [Marketplace dashboard packaging](https://contributors.home-assistant.io/marketplace/guides/dashboard/)
+[Home Assistant custom card documentation](https://contributors.home-assistant.io/frontend/custom-ui/card/) · [Marketplace dashboard packaging](https://contributors.home-assistant.io/marketplace/guides/dashboard/)
