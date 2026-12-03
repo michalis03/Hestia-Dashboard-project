@@ -40,15 +40,16 @@ export const sunThemeVariables = {
   '--state-icon-color': 'secondary',
 };
 
-const dayThreshold = 6;
-const nightThreshold = -6;
+export const sunDayThreshold = 6;
+export const sunNightThreshold = -6;
 
 // The sun's elevation moves smoothly through the day, so it gives three
 // stable phases without timers: warm above 6°, dusk between, deep night below.
+// The sky theme also uses these thresholds as its blend anchors.
 export function sunPhaseFor(entity) {
   const elevation = entity?.attributes?.elevation;
   if (typeof elevation !== 'number' || !Number.isFinite(elevation)) return undefined;
-  if (elevation > dayThreshold) return 'day';
-  if (elevation > nightThreshold) return 'dusk';
+  if (elevation > sunDayThreshold) return 'day';
+  if (elevation > sunNightThreshold) return 'dusk';
   return 'night';
 }
