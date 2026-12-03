@@ -404,8 +404,7 @@ export function createPlanEditor({ hass, hestia, plan, onSave, onClose }) {
   }, localize(hass, 'planEditor.save'));
   const closeButton = h('button', {
     type: 'button',
-    onclick: () => onClose?.(() => {
-        }),
+    onclick: () => onClose?.(),
   }, localize(hass, 'planEditor.close'));
 
   async function save() {
