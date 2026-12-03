@@ -97,5 +97,17 @@
   "onboarding.saved": "Setup saved to this dashboard. Reloading the page keeps it.",
   "onboarding.applied": "This card could not save the setup by itself, so nothing is stored yet: open Edit dashboard, then open this card's editor (or add the card again from Add card) and press Save.",
   "onboarding.noDevicesSelected": "Select at least one device before applying it to the card.",
-  "onboarding.adminOnly": "Only a Home Assistant administrator can finish setting up this card. Ask an admin to complete the setup, or open the card editor and apply the setup there."
+  "onboarding.adminOnly": "Only a Home Assistant administrator can finish setting up this card. Ask an admin to complete the setup, or open the card editor and apply the setup there.",
+  "plan.title": "Floor plan",
+  "plan.openDoors": "Open doors or windows: {count}",
+  "plan.motion": "Motion: {count}",
+  "plan.roomTemperature": "{room}: {temperature}",
+  "plan.lightsOff": "All lights off",
+  "plan.deviceLabel": "{name}: {state}",
+  "plan.controlsTitle": "Controls for {name}",
+  "plan.brightness": "Brightness",
+  "plan.colour": "Colour",
+  "plan.colourTemperature": "Colour temperature",
+  "plan.moreInfo": "More info",
+  "plan.close": "Close"
 }
