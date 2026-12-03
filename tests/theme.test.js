@@ -19,7 +19,9 @@ const {
   devicePalettes,
   palettesForTheme,
   resolveTheme,
+  skyPaletteAt,
   skyPalettes,
+  skySampleElevations,
   themeFonts,
   themeIds,
   themePalettes,
@@ -127,6 +129,9 @@ test('resolves fixed themes, the sky phases and the device scheme', () => {
   });
   assert.equal(resolveTheme('sky', { sun: { attributes: { elevation: 0 } } }).phase, 'dusk');
   assert.equal(resolveTheme('sky', { sun: { attributes: { elevation: -20 } } }).phase, 'night');
+  assert.deepEqual(resolveTheme('sky', { sun: { attributes: { elevation: 3 } } }), {
+    id: 'sky', phase: 'dusk', palette: skyPaletteAt(3),
+  });
   assert.equal(resolveTheme('sky', { sun: undefined }), undefined);
   assert.equal(resolveTheme('sky', { sun: { attributes: { elevation: 'high' } } }), undefined);
 
@@ -176,6 +181,39 @@ test('follows the sun through the three sky palettes', () => {
   assert.deepEqual(variablesOf(night), expected(skyPalettes.night));
 });
 
+test('blends the sky palette between the fixed phases as the sun moves', () => {
+  const day = skyPaletteAt(30);
+  const dusk = skyPaletteAt(0);
+  const night = skyPaletteAt(-20);
+  assert.equal(day, skyPalettes.day);
+  assert.deepEqual(dusk, skyPalettes.dusk);
+  assert.equal(night, skyPalettes.night);
+
+  const morning = skyPaletteAt(3);
+  const evening = skyPaletteAt(-3);
+  for (const fixed of [day, dusk, night]) {
+    assert.notDeepEqual(morning, fixed);
+    assert.notDeepEqual(evening, fixed);
+  }
+  assert.notDeepEqual(morning, evening);
+
+  // Surfaces blend channel by channel; these are the exact midpoints.
+  assert.equal(morning.background, '#978e94');
+  assert.equal(morning.border, '#9f8a91');
+  assert.equal(evening.background, '#1f1e31');
+  assert.equal(evening.border, '#454161');
+
+  // Neighbouring samples produce distinct palettes rather than three steps.
+  assert.notEqual(skyPaletteAt(4.5).background, morning.background);
+  assert.notEqual(skyPaletteAt(1.5).background, dusk.background);
+  assert.notEqual(skyPaletteAt(-1.5).background, evening.background);
+  assert.equal(palettesForTheme('sky').length, skySampleElevations.length);
+
+  assert.equal(skyPaletteAt(90), skyPalettes.day);
+  assert.equal(skyPaletteAt(-90), skyPalettes.night);
+  assert.equal(skyPaletteAt(Number.NaN), undefined);
+});
+
 test('keeps the legacy sun option working through the sky theme', () => {
   const card = document.createElement('hestia-community');
   card.setConfig({ type: 'custom:hestia-community', theme: 'sun', hestia: { version: 2, rooms } });
@@ -191,6 +229,10 @@ test('updates the sky palette in place without rebuilding the view', () => {
   const card = makeCard({ theme: 'sky' }, hass(30));
   const app = card.shadowRoot.querySelector('.app');
   const rail = card.shadowRoot.querySelector('.rail');
+  card.hass = hass(3);
+  assert.equal(card.shadowRoot.querySelector('.app'), app);
+  assert.equal(card.shadowRoot.querySelector('.rail'), rail);
+  assert.deepEqual(variablesOf(card), expected(skyPaletteAt(3)));
   card.hass = hass(0);
   assert.equal(card.shadowRoot.querySelector('.app'), app);
   assert.equal(card.shadowRoot.querySelector('.rail'), rail);
