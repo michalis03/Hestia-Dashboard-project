@@ -124,7 +124,6 @@
   "plan.title": "Floor plan",
   "plan.openDoors": "Open doors or windows: {count}",
   "plan.motion": "Motion: {count}",
-  "plan.roomTemperature": "{room}: {temperature}",
   "plan.lightsOff": "All lights off",
   "plan.deviceLabel": "{name}: {state}",
   "plan.controlsTitle": "Controls for {name}",
@@ -132,5 +131,14 @@
   "plan.colour": "Colour",
   "plan.colourTemperature": "Colour temperature",
   "plan.moreInfo": "More info",
-  "plan.close": "Close"
+  "plan.close": "Close",
+  "plan.roomEmpty": "This room has no devices.",
+  "plan.openRoom": "Open {room}",
+  "plan.openRoomShort": "Open",
+  "plan.lightsTitle": "Lights",
+  "plan.climateTitle": "Climate",
+  "plan.sensorsTitle": "Sensors",
+  "plan.temperatureLabel": "Temperature",
+  "plan.humidityLabel": "Humidity",
+  "plan.roomTemperature": "{room}: {temperature}"
 }

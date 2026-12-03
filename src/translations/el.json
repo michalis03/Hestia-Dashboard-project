@@ -124,7 +124,6 @@
   "plan.title": "Κάτοψη",
   "plan.openDoors": "Ανοιχτές πόρτες ή παράθυρα: {count}",
   "plan.motion": "Κίνηση: {count}",
-  "plan.roomTemperature": "{room}: {temperature}",
   "plan.lightsOff": "Όλα τα φώτα κλειστά",
   "plan.deviceLabel": "{name}: {state}",
   "plan.controlsTitle": "Χειριστήρια για {name}",
@@ -132,5 +131,14 @@
   "plan.colour": "Χρώμα",
   "plan.colourTemperature": "Θερμοκρασία χρώματος",
   "plan.moreInfo": "Περισσότερες πληροφορίες",
-  "plan.close": "Κλείσιμο"
+  "plan.close": "Κλείσιμο",
+  "plan.roomEmpty": "Αυτό το δωμάτιο δεν έχει συσκευές.",
+  "plan.openRoom": "Άνοιγμα {room}",
+  "plan.openRoomShort": "Άνοιγμα",
+  "plan.lightsTitle": "Φώτα",
+  "plan.climateTitle": "Κλίμα",
+  "plan.sensorsTitle": "Αισθητήρες",
+  "plan.temperatureLabel": "Θερμοκρασία",
+  "plan.humidityLabel": "Υγρασία",
+  "plan.roomTemperature": "{room}: {temperature}"
 }

@@ -533,6 +533,7 @@ class HestiaCard extends HTMLElement {
       .rooms > section { padding: 16px; border: 1px solid var(--hestia-border, var(--divider-color, #ddd)); border-radius: var(--hestia-radius, var(--ha-card-border-radius, 12px)); background: var(--hestia-surface, transparent); }
       .room-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
       .room-header h2 { margin: 0; min-width: 0; }
+      .room-open { padding: 4px 10px; font-size: 0.85rem; }
       .room-title { display: flex; align-items: center; gap: 6px; min-width: 0; }
       .room-title ha-icon { --mdc-icon-size: 20px; color: var(--hestia-muted, var(--secondary-text-color, #555)); }
       .chips { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; }
@@ -663,7 +664,13 @@ class HestiaCard extends HTMLElement {
           title.append(roomIcon);
         }
         title.append(element('h2', room.label));
-        header.append(title, chips);
+        const openRoom = document.createElement('button');
+        openRoom.type = 'button';
+        openRoom.className = 'room-open header-action';
+        openRoom.textContent = localize(this.#hass, 'plan.openRoomShort');
+        openRoom.setAttribute('aria-label', localize(this.#hass, 'plan.openRoom', { room: room.label }));
+        openRoom.addEventListener('click', () => this.#shell?.openRoom(room.id, openRoom));
+        header.append(title, chips, openRoom);
         section.append(header, entries);
         this.#summaries.set(room.id, { entityIds: room.entities, chips: summaryChips });
         for (const id of room.entities) {
