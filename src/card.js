@@ -3,6 +3,7 @@ import { saveSetup } from './dashboard.js';
 import { HestiaEditor } from './editor.js';
 import { localize } from './localize.js';
 import { onboardingTag } from './onboarding.js';
+import { createPlanEditor } from './plan-editor.js';
 import { createShell } from './shell.js';
 import { summarizeRoom } from './summary.js';
 import { sunPhasePalettes, sunThemeVariables } from './sun-theme.js';
@@ -80,6 +81,8 @@ class HestiaCard extends HTMLElement {
   #hass;
   #onboarding;
   #shell;
+  #planEditor;
+  #planEditButton;
   #view = 'home';
   #narrowQuery;
   #narrowListener = (event) => this.#shell?.setCompact(event.matches);
@@ -135,6 +138,7 @@ class HestiaCard extends HTMLElement {
       this.#onboarding.hass = hass;
     }
     this.#updateStates();
+    this.#ensurePlanEdit();
     this.#loadTimeline();
   }
 
@@ -352,10 +356,50 @@ class HestiaCard extends HTMLElement {
   // The wizard hands the finished setup here. A successful save returns the
   // card configuration that the dashboard now stores, so the card renders that
   // rather than its in-memory copy.
-  async #saveSetup(next) {
-    const result = await saveSetup(this.#hass, next);
+  async #saveSetup(next, options) {
+    const result = await saveSetup(this.#hass, next, options);
     if (result.ok && result.config) this.setConfig(result.config);
     return result;
+  }
+
+  // `hass` can arrive after the first render, so the control is added when it
+  // is known rather than only while building the House panel.
+  #ensurePlanEdit() {
+    if (this.#hass?.user?.is_admin !== true || !this.#rooms?.length) return;
+    const panel = this.#shell?.panels.get('house');
+    if (!panel || this.#planEditButton) return;
+    const control = document.createElement('button');
+    control.type = 'button';
+    control.className = 'header-action';
+    control.textContent = localize(this.#hass, 'planEditor.edit');
+    control.addEventListener('click', () => this.#openPlanEditor());
+    this.#planEditButton = control;
+    panel.append(control);
+  }
+
+  // Administrators can redraw the plan from the House tab without opening the
+  // card editor. Saving goes through the same dashboard write as the wizard,
+  // so every refusal already covered there applies here too.
+  #openPlanEditor() {
+    if (!this.#hestia) return;
+    this.#planEditor?.root.remove();
+    let editor;
+    editor = createPlanEditor({
+      hass: this.#hass,
+      hestia: this.#hestia,
+      plan: this.#hestia.plan,
+      onSave: (plan) => this.#saveSetup({
+        ...this.#config,
+        type: cardType,
+        hestia: validateConfig({ ...this.#hestia, plan }),
+      }, { current: this.#config }),
+      onClose: () => {
+        editor.root.remove();
+        if (this.#planEditor === editor) this.#planEditor = undefined;
+      },
+    });
+    this.#planEditor = editor;
+    this.#shell?.panels.get('house')?.append(editor.root);
   }
 
   async #loadTimeline() {
@@ -431,6 +475,8 @@ class HestiaCard extends HTMLElement {
     this.#floorplanTitle = undefined;
     this.#floorplanRooms.clear();
     this.#onboarding = undefined;
+    this.#planEditor = undefined;
+    this.#planEditButton = undefined;
     this.#timelineRequested = false;
     const style = element('style', `
       :host {
@@ -709,6 +755,7 @@ class HestiaCard extends HTMLElement {
         timeline.append(this.#timelineTitle, this.#timelineTrack, this.#timelineList, this.#timelineMessage);
         panel.append(timeline);
       }
+      this.#ensurePlanEdit();
     }
     this.shadowRoot.replaceChildren(style, card);
     this.#updateStates();
