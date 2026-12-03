@@ -3,7 +3,6 @@ import { saveSetup } from './dashboard.js';
 import { HestiaEditor } from './editor.js';
 import { localize } from './localize.js';
 import { onboardingTag } from './onboarding.js';
-import { createPlanEditor } from './plan-editor.js';
 import { generateDefaultPlan, isPlanEmpty } from './plan-layout.js';
 import { createShell } from './shell.js';
 import { summarizeRoom } from './summary.js';
@@ -11,6 +10,7 @@ import { sunPhasePalettes, sunThemeVariables } from './sun-theme.js';
 import {
   resolveTheme, themeFonts, themeRadius, themeVariables, webFontHref,
 } from './theme.js';
+import { createPlanEditor } from './plan-editor.js';
 
 const tag = 'hestia-community';
 const editorTag = 'hestia-community-editor';
