@@ -7,6 +7,9 @@ import { localize } from './localize.js';
 
 const undoLimit = 20;
 const wallSnap = 6;
+// Pointer placements land on a whole-percent grid, so a saved plan stays tidy
+// and drawn corners line up.
+const grid = 1;
 
 const styles = `
   .plan-editor { display: grid; gap: 10px; padding: 12px; border: 1px solid var(--hestia-border, var(--divider-color, #ddd)); border-radius: var(--hestia-radius, 10px); background: var(--hestia-background, var(--card-background-color, #fff)); }
@@ -29,6 +32,7 @@ const styles = `
 
 const round = (value) => Math.round(value * 100) / 100;
 const clamp = (value) => Math.max(0, Math.min(100, round(value)));
+const snap = (value) => Math.max(0, Math.min(100, Math.round(value / grid) * grid));
 
 function clonePlan(plan) {
   const base = { rooms: [], walls: [], devices: [], doors: [], fixtures: [] };
@@ -112,8 +116,8 @@ export function createPlanEditor({ hass, hestia, plan, onSave, onClose }) {
     const width = rect.width || 100;
     const height = rect.height || 100;
     return [
-      clamp(((event.clientX - rect.left) / width) * 100),
-      clamp(((event.clientY - rect.top) / height) * 100),
+      snap(((event.clientX - rect.left) / width) * 100),
+      snap(((event.clientY - rect.top) / height) * 100),
     ];
   }
 
