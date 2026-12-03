@@ -106,7 +106,7 @@
   "planEditor.door": "Door",
   "planEditor.fixture": "Fixture",
   "planEditor.roomLabel": "Room to draw",
-  "planEditor.deviceLabel": "Tool device to place",
+  "planEditor.deviceLabel": "Device to place",
   "planEditor.deviceLabelValue": "{name} at {x}, {y}",
   "planEditor.fixtureKind": "Fixture name",
   "planEditor.fixtureDefault": "Fixture",
