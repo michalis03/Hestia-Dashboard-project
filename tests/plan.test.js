@@ -283,10 +283,11 @@ test('markers are focusable and Enter activates them', () => {
   assert.deepEqual(calls, [['homeassistant', 'toggle', { entity_id: 'light.example_lamp' }]]);
 });
 
-test('does not render a plan when the configuration has none', () => {
+test('renders a generated plan when the configuration has none', () => {
   const card = document.createElement('hestia-community');
   card.setConfig({ type: 'custom:hestia-community', hestia: { version: 3, rooms } });
   card.hass = makeHass([]);
   document.body.append(card);
-  assert.equal(card.shadowRoot.querySelector('.plan'), null);
+  assert.ok(card.shadowRoot.querySelector('.plan'), 'the default layout is drawn');
+  assert.equal(card.shadowRoot.querySelectorAll('polygon.plan-room').length, rooms.length);
 });
