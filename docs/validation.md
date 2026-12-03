@@ -7,7 +7,6 @@ The Community Edition is licensed under MIT. Preserve the copyright and license 
 ## Verified
 
 - Unit tests cover configuration validation, duplicate bindings, no-area discovery and registry area precedence.
-- Synthetic-DOM tests cover the plan editor: three clicked points close into a room polygon and a two-point room is refused; a wall drawn next to an existing endpoint snaps to it; devices are added, moved with the arrow keys and removed from the plan while the entity stays in its room, and moving updates only the selected marker node; pointer placements snap to a whole-percent grid and each edit is clamped into the 0–100 viewbox; undo restores an operation, keeps at most twenty steps and works with Ctrl+Z; a plan naming an unknown room is rejected with a message; the editor path emits the plan through `config-changed` and keeps it when the room form is applied afterwards; the dashboard path reports success and a refused save, and the configured-card save keeps all five refusals (no candidate, two candidates, YAML mode, a rejected save and a non-admin) with no write; a card administrator gets an **Edit plan** button in the House tab while a non-admin sees none; and the controls are labelled in Greek.
 - Two local builds produced byte-identical bundles. The dependency audit reported zero known vulnerabilities. The source, docs, examples, tests and built bundle passed a targeted check for household entity IDs, credential patterns and private addresses.
 - A loopback Home Assistant Core 2026.11.1 installation loaded the built asset. The graphical Lovelace editor discovered a synthetic temperature entity, applied the selection, and saved the card. A separately authenticated Chromium session with a narrow viewport showed the saved room and entity and the original neighboring card.
 - A browser fixture exercised the missing-to-present state transition without losing the saved binding.
@@ -43,12 +42,11 @@ The Community Edition is licensed under MIT. Preserve the copyright and license 
 - Synthetic-DOM tests cover the House tab plan: the SVG is built from a synthetic plan with two rooms, a wall, a door, a fixture and two light markers at their configured percentages; room labels and temperature readouts appear; status chips for open doors, motion, per-room temperature and all lights off each hide without data; tapping a light marker calls `homeassistant.toggle` once; a long press opens brightness and colour-temperature controls without toggling; a long press followed by a release does not toggle; the controls call `light.turn_on` and link to more-info; a room tap opens and dismisses its panel; a state change updates the same marker node; and markers are focusable and activate on Enter.
 - Unit and synthetic-DOM tests cover the generated default layout: rooms are laid out in a plain grid sized by their count, every polygon is inside the viewbox with no overlap, every room appears once in area order, each room's label point is inside its polygon, every configured light appears once at a spread-out position inside its room, a room without lights still renders, an empty home produces an empty plan and the card keeps its empty state, and the same rooms always produce the same plan. Card-level tests cover the generated plan appearing in the House tab and a drawn plan never being replaced.
 - Synthetic-DOM tests cover the House tab room panel: it opens from a plan polygon and from the room list for the right room; it lists only that room's lights, climate, temperature, humidity, motion and door entities; light toggle, brightness, colour temperature and colour call the expected services with the chosen values; the climate controls respect `min_temp`, `max_temp` and `target_temp_step`; Escape closes it and returns focus to the opener; an entity removed mid-session leaves the panel open with a missing state and disabled control; and a room with no entities shows an empty state.
+- The v0.4.0 app shell, eight themes, House tab plan and generated layout, plan editor and room panel are covered by the synthetic-DOM tests above. They are test-verified only; none has been exercised in a live Home Assistant installation.
 
 ## Pending
 
 Additional browser engines, non-admin permissions, and feature coverage beyond the first room overview remain to be tested.
-
-The plan editor has not been checked in a live Home Assistant installation or a real browser, so its pointer drawing, snapping feel, marker dragging and the **Edit plan** button inside the House tab have only been exercised in a synthetic DOM. Drawing rooms, walls, doors and fixtures needs a pointer; device selection, movement, removal and undo are keyboard operable.
 
 Installing the card through HACS as a custom repository and upgrading it through HACS have not been tried, and neither flow has been exercised in a live Home Assistant UI. A Marketplace upgrade of an existing installation to 0.1.1 was exercised in a live Home Assistant UI.
 
@@ -91,5 +89,7 @@ The House tab plan has not been checked in a live Home Assistant installation or
 The generated default layout has not been checked in a live Home Assistant installation or a real browser; its grid, label points and light positions have only been exercised in a synthetic DOM.
 
 The House tab room panel has not been checked in a live Home Assistant installation or a real browser; its focus handling, light and climate controls and empty state have only been exercised in a synthetic DOM.
+
+The complete v0.4.0 app has not been re-tested in a live Home Assistant installation; the live test stays pending until the maintainer re-tests it.
 
 [Home Assistant custom card documentation](https://contributors.home-assistant.io/frontend/custom-ui/card/) · [Marketplace dashboard packaging](https://contributors.home-assistant.io/marketplace/guides/dashboard/)

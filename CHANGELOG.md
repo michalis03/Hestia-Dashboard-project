@@ -7,6 +7,50 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-03
+
+### Added
+
+- The app shell: a five-tab rail, a header with the greeting, clock, weather and Assist action,
+  and client-side tabs that keep the chosen view across a card re-render.
+- The Hestia visual system: eight themes (daylight, dusk, midnight, Aegean, olive grove,
+  graphite, sky and device match), shared styles and optional web fonts, all applied through
+  the `--hestia-*` variables so the card follows light and dark mode.
+- The House tab: an SVG floor plan with room polygons, walls, doors, fixtures and device
+  markers, plus status chips. A home without a drawn plan gets a deterministic generated
+  layout from its configured rooms.
+- The plan editor: draw and close room polygons, join walls with endpoint snapping, place
+  doors and fixtures, add, move and remove device markers, and undo the last twenty structural
+  changes. Edits snap to a whole-percent grid and stay inside the viewbox; saving validates the
+  plan and uses the card editor's `config-changed` path or the administrator's direct
+  dashboard save, with every refusal kept.
+- The room panel: open a room from the plan or the room list to control its lights (toggle,
+  brightness, colour temperature and colour), adjust its climate target with the configured
+  limits, read temperature, humidity, motion and door sensors, and close it with the visible
+  button or Escape while focus returns to the opener.
+- The setup wizard's app-settings step: weather entity, theme, shopping list, media player,
+  announcements, moods, watch list, "house empty" entity and the person-to-user presence
+  mapping, all optional and all persisted in a valid version 3 configuration.
+- An internal DOM and template helper used by every new view. It changes no user-visible
+  behaviour.
+
+### Changed
+
+- The card is now an app rather than a room list: the Home, House, Climate, Music and System
+  tabs sit behind a rail, with the existing room overview kept in the House tab.
+- The configuration schema is now version 3. Version 1 and version 2 configurations migrate
+  automatically in memory, and existing installs are upgraded in place under the same
+  `custom:hestia-community` card type.
+- The card editor offers the plan editor for a saved configuration, and each room in the room
+  list gains an **Open** control for the room panel alongside its existing summary chips and
+  rows.
+
+### Migration
+
+- An existing install keeps its rooms, names, order and icons. It gains the new shell and the
+  House tab; nothing needs to be recreated or re-added. A saved version 1 or 2 configuration
+  is read and written as version 3 the next time the card saves.
+
 ## [0.1.2] - 2026-12-02
 
 ### Added
