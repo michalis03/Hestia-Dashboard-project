@@ -72,6 +72,7 @@ When a v0.4.0 item finishes, the next one starts straight away; never wait for t
 
 - When a Developer pull request is approved, merged, or waiting on review, the Developer immediately starts the next open v0.4.0 issue, in this order: #71 default layout, #72 plan editor, #73 room panel, then #80 release preparation (only after all the others are merged).
 - Review fixes and rebases always come first. A rebase is required when an approved pull request conflicts with `main` after another pull request merged.
+- An approved pull request whose GitHub `mergeable_state` is `dirty` belongs to the Developer, not the Release Manager: the Developer rebases it onto `main`, resolves the conflicts and pushes, then the Reviewer re-approves at the new head.
 - At most two open feature pull requests at a time, so rebases stay small.
 - Each finished step triggers the next agent through the on-demand hand-off tasks.
 - Keep briefs short and never run duplicate work.
