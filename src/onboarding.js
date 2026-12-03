@@ -549,11 +549,13 @@ export class HestiaOnboarding extends HTMLElement {
     const rooms = this.#orderedRooms()
       .map((room) => {
         const selected = this.#devices.get(room.id) ?? new Set();
-        return {
+        const saved = {
           id: room.id,
           label: (this.#names.get(room.id) ?? room.label).trim() || room.label,
           entities: room.entities.filter((entity) => selected.has(entity.id)).map((entity) => entity.id),
         };
+        if (room.icon) saved.icon = room.icon;
+        return saved;
       })
       .filter((room) => room.entities.length);
     if (!rooms.length) {
