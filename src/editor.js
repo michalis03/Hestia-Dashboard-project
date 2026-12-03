@@ -2,6 +2,7 @@ import { cardType, validateConfig, validateFloorplan } from './config.js';
 import { discoverRooms } from './discovery.js';
 import { localize } from './localize.js';
 import { onboardingTag } from './onboarding.js';
+import { createPlanEditor } from './plan-editor.js';
 
 function button(label, action) {
   const control = document.createElement('button');
@@ -256,12 +257,34 @@ export class HestiaEditor extends HTMLElement {
     this.#updateMoveButtons(fields);
     this.#drawFloorplan(preview, hint, placeButtons, labels);
     if (!offered.size) this.#status.textContent = localize(this.#hass, 'editor.noDevices');
+    if (saved?.rooms.length) {
+      let planEditor;
+      planEditor = createPlanEditor({
+        hass: this.#hass,
+        hestia: saved,
+        plan: saved.plan,
+        onSave: (plan) => {
+          const hestia = validateConfig({ ...saved, plan });
+          // Applying the room form afterwards must not drop the saved plan.
+          saved.plan = hestia.plan;
+          const next = { ...this.#config, type: cardType, hestia };
+          this.#config = next;
+          this.dispatchEvent(new CustomEvent('config-changed', {
+            detail: { config: next },
+            bubbles: true,
+            composed: true,
+          }));
+        },
+        onClose: () => planEditor.root.remove(),
+      });
+      this.append(planEditor.root);
+    }
     this.append(button(localize(this.#hass, 'editor.apply'), () => {
       try {
         const rooms = [...fields.querySelectorAll('fieldset')]
           .map((group) => readRoom.get(group)())
           .filter(({ entities }) => entities.length);
-        const hestia = validateConfig({ version: 2, rooms });
+        const hestia = validateConfig({ ...(saved ?? {}), version: 3, rooms });
         const imagePath = imageInput.value.trim();
         const areas = [...this.#areas.entries()]
           .filter(([id]) => rooms.some((room) => room.id === id));
