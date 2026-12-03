@@ -34,6 +34,19 @@ const planStyles = `
   .plan-control-actions { display: flex; flex-wrap: wrap; gap: 8px; }
   .plan-control-action { padding: 6px 12px; border: 1px solid var(--hestia-border, #ddd); border-radius: 8px; background: var(--card-background-color, #fff); color: var(--primary-text-color, #212121); cursor: pointer; }
   .plan-control-action:focus-visible { outline: 2px solid var(--hestia-accent, #03a9f4); outline-offset: 2px; }
+  .plan-room-panel { max-height: 70vh; overflow: auto; }
+  .plan-room-panel-body { display: grid; gap: 12px; }
+  .plan-room-group { display: grid; gap: 6px; }
+  .plan-room-group h3 { margin: 0; font-size: 0.9rem; }
+  .plan-room-device { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; padding: 8px; border: 1px solid var(--hestia-border, var(--divider-color, #ddd)); border-radius: 8px; }
+  .plan-room-device-name, .plan-room-device-state { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .plan-room-device-state { color: var(--hestia-muted, var(--secondary-text-color, #555)); text-align: end; }
+  .plan-room-device-controls { grid-column: 1 / -1; display: grid; gap: 4px; }
+  .plan-room-sensor { display: flex; justify-content: space-between; gap: 8px; }
+  .plan-room-sensor-value { color: var(--hestia-muted, var(--secondary-text-color, #555)); }
+  .plan-room-empty { margin: 0; color: var(--hestia-muted, var(--secondary-text-color, #555)); }
+  .plan-climate { display: flex; align-items: center; gap: 8px; }
+  .plan-climate-target { min-width: 4em; text-align: center; }
 `;
 const lightDomains = new Set(['light']);
 const doorClasses = new Set(['door', 'garage_door', 'opening', 'window']);
@@ -45,6 +58,15 @@ function formattedState(hass, entity) {
   return typeof hass?.formatEntityState === 'function'
     ? hass.formatEntityState(entity)
     : entity.state;
+}
+
+function formattedAttribute(hass, entity, attribute) {
+  const value = entity?.attributes?.[attribute];
+  if (value === undefined || value === null) return undefined;
+  if (typeof hass?.formatEntityAttributeValue === 'function') {
+    return hass.formatEntityAttributeValue(entity, attribute);
+  }
+  return String(value);
 }
 
 function firstWithClass(hass, ids, deviceClass) {
@@ -106,6 +128,9 @@ export function createPlanView({ hass, plan, rooms = [] }) {
   const markers = new Map();
   let controlEntity;
   let controlTimer;
+  let panelRoom;
+  let panelOpener;
+  let panelUpdate = () => {};
 
   const doors = statusChip('mdi:door-open', 'plan-chip-doors');
   const motion = statusChip('mdi:motion-sensor', 'plan-chip-motion');
@@ -187,21 +212,29 @@ export function createPlanView({ hass, plan, rooms = [] }) {
   );
 
   const roomPanelTitle = h('h2', {});
+  const roomPanelClose = h(
+    'button',
+    {
+      type: 'button',
+      class: 'plan-control-action',
+      'aria-label': localize(currentHass, 'plan.close'),
+      onclick: () => closeRoom(),
+    },
+    localize(currentHass, 'plan.close'),
+  );
+  const roomPanelBody = h('div', { class: 'plan-room-panel-body' });
   const roomPanel = h(
     'section',
-    { class: 'plan-room-panel', hidden: true },
+    { class: 'plan-room-panel', hidden: true, role: 'region' },
     roomPanelTitle,
-    h(
-      'button',
-      {
-        type: 'button',
-        class: 'plan-control-action',
-        'aria-label': localize(currentHass, 'plan.close'),
-        onclick: () => { roomPanel.hidden = true; },
-      },
-      localize(currentHass, 'plan.close'),
-    ),
+    roomPanelClose,
+    roomPanelBody,
   );
+  roomPanel.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape') return;
+    event.preventDefault();
+    closeRoom();
+  });
 
   const title = h('h2', {}, localize(currentHass, 'plan.title'));
   const section = h(
@@ -225,6 +258,223 @@ export function createPlanView({ hass, plan, rooms = [] }) {
       bubbles: true,
       composed: true,
     }));
+  }
+
+  function closeRoom() {
+    if (roomPanel.hidden) return;
+    roomPanel.hidden = true;
+    panelRoom = undefined;
+    panelUpdate = () => {};
+    const opener = panelOpener;
+    panelOpener = undefined;
+    opener?.focus?.();
+  }
+
+  function addLight(group, entityId, updaters) {
+    const fallbackName = currentHass?.states?.[entityId]?.attributes?.friendly_name ?? entityId;
+    const name = h('span', { class: 'plan-room-device-name' });
+    const state = h('span', { class: 'plan-room-device-state' });
+    const toggleButton = h('button', {
+      type: 'button',
+      class: 'plan-control-action',
+      onclick: () => toggle(entityId),
+    });
+    const brightness = h(
+      'label',
+      { class: 'plan-control-row', hidden: true },
+      h('span', {}, localize(currentHass, 'plan.brightness')),
+      h('input', { type: 'range', min: '1', max: '100', step: '1' }),
+    );
+    const colourTemperature = h(
+      'label',
+      { class: 'plan-control-row', hidden: true },
+      h('span', {}, localize(currentHass, 'plan.colourTemperature')),
+      h('input', { type: 'range', min: '153', max: '500', step: '1' }),
+    );
+    const colour = h(
+      'label',
+      { class: 'plan-control-row', hidden: true },
+      h('span', {}, localize(currentHass, 'plan.colour')),
+      h('input', { type: 'color' }),
+    );
+    brightness.querySelector('input').addEventListener('change', (event) => {
+      currentHass?.callService('light', 'turn_on', {
+        entity_id: entityId,
+        brightness_pct: Number(event.target.value),
+      });
+    });
+    colourTemperature.querySelector('input').addEventListener('change', (event) => {
+      currentHass?.callService('light', 'turn_on', {
+        entity_id: entityId,
+        color_temp: Number(event.target.value),
+      });
+    });
+    colour.querySelector('input').addEventListener('change', (event) => {
+      currentHass?.callService('light', 'turn_on', {
+        entity_id: entityId,
+        rgb_color: hexToRgb(event.target.value),
+      });
+    });
+
+    const row = h(
+      'div',
+      { class: 'plan-room-device' },
+      name,
+      state,
+      toggleButton,
+      h('div', { class: 'plan-room-device-controls' }, brightness, colourTemperature, colour),
+    );
+    row.dataset.entity = entityId;
+    group.append(row);
+
+    updaters.push((nextHass) => {
+      const entity = nextHass?.states?.[entityId];
+      const entityName = entity?.attributes?.friendly_name ?? fallbackName;
+      const text = formattedState(nextHass, entity) ?? localize(nextHass, 'card.missingEntity');
+      name.textContent = entityName;
+      state.textContent = text;
+      toggleButton.textContent = text;
+      toggleButton.disabled = !entity || entity.state === 'unavailable';
+      toggleButton.setAttribute('aria-label', localize(nextHass, 'card.toggleLabel', { name: entityName }));
+      brightness.hidden = !supportsBrightness(entity);
+      if (!brightness.hidden) {
+        brightness.querySelector('input').value = String(entity?.attributes?.brightness_pct ?? 100);
+      }
+      colourTemperature.hidden = !supportsColourTemperature(entity);
+      if (!colourTemperature.hidden) {
+        const min = entity?.attributes?.min_mireds ?? 153;
+        const max = entity?.attributes?.max_mireds ?? 500;
+        const input = colourTemperature.querySelector('input');
+        input.min = String(min);
+        input.max = String(max);
+        input.value = String(entity?.attributes?.color_temp ?? Math.round((min + max) / 2));
+      }
+      colour.hidden = !supportsColour(entity);
+      if (!colour.hidden) colour.querySelector('input').value = rgbToHex(entity?.attributes?.rgb_color);
+    });
+  }
+
+  function addClimate(group, entityId, updaters) {
+    const target = h('span', { class: 'plan-climate-target' });
+    const decrease = h('button', {
+      type: 'button',
+      class: 'plan-control-action',
+      onclick: () => setTemperature(entityId, -1),
+    }, '−');
+    const increase = h('button', {
+      type: 'button',
+      class: 'plan-control-action',
+      onclick: () => setTemperature(entityId, 1),
+    }, '+');
+    group.append(h('div', { class: 'plan-climate' }, decrease, target, increase));
+
+    updaters.push((nextHass) => {
+      const entity = nextHass?.states?.[entityId];
+      const name = entity?.attributes?.friendly_name ?? entityId;
+      const value = entity?.attributes?.temperature;
+      const unavailable = entity?.state === 'unavailable';
+      const atMin = value !== undefined && entity?.attributes?.min_temp !== undefined
+        && value <= entity.attributes.min_temp;
+      const atMax = value !== undefined && entity?.attributes?.max_temp !== undefined
+        && value >= entity.attributes.max_temp;
+      target.textContent = formattedAttribute(nextHass, entity, 'temperature') ?? '—';
+      decrease.disabled = !entity || unavailable || value === undefined || atMin;
+      increase.disabled = !entity || unavailable || value === undefined || atMax;
+      decrease.setAttribute('aria-label', localize(nextHass, 'card.decreaseTarget', { name }));
+      increase.setAttribute('aria-label', localize(nextHass, 'card.increaseTarget', { name }));
+    });
+  }
+
+  function addSensor(group, label, entityId, updaters) {
+    const value = h('span', { class: 'plan-room-sensor-value' });
+    group.append(h('div', { class: 'plan-room-sensor' }, h('span', {}, label), value));
+    updaters.push((nextHass) => {
+      value.textContent = formattedState(nextHass, nextHass?.states?.[entityId])
+        ?? localize(nextHass, 'card.missingEntity');
+    });
+  }
+
+  function setTemperature(entityId, direction) {
+    const entity = currentHass?.states?.[entityId];
+    const value = entity?.attributes?.temperature;
+    if (value === undefined) return;
+    const step = entity.attributes?.target_temp_step > 0 ? entity.attributes.target_temp_step : 0.5;
+    let next = value + direction * step;
+    if (entity.attributes?.min_temp !== undefined) next = Math.max(next, entity.attributes.min_temp);
+    if (entity.attributes?.max_temp !== undefined) next = Math.min(next, entity.attributes.max_temp);
+    currentHass?.callService('climate', 'set_temperature', {
+      entity_id: entityId,
+      temperature: Math.round(next * 100) / 100,
+    });
+  }
+
+  function buildRoomPanel(room) {
+    roomPanelBody.replaceChildren();
+    panelUpdate = () => {};
+    if (!room.entities?.length) {
+      roomPanelBody.append(h('p', { class: 'plan-room-empty' }, localize(currentHass, 'plan.roomEmpty')));
+      return;
+    }
+    const updaters = [];
+    const lights = room.entities.filter((id) => lightDomains.has(id.split('.')[0]));
+    if (lights.length) {
+      const group = h('section', { class: 'plan-room-group' },
+        h('h3', {}, localize(currentHass, 'plan.lightsTitle')));
+      for (const id of lights) addLight(group, id, updaters);
+      roomPanelBody.append(group);
+    }
+
+    const climateId = room.entities.find((id) => id.split('.')[0] === 'climate');
+    if (climateId) {
+      const group = h('section', { class: 'plan-room-group' },
+        h('h3', {}, localize(currentHass, 'plan.climateTitle')));
+      addClimate(group, climateId, updaters);
+      roomPanelBody.append(group);
+    }
+
+    const temperatureId = room.entities.find(
+      (id) => currentHass?.states?.[id]?.attributes?.device_class === 'temperature',
+    );
+    const humidityId = room.entities.find(
+      (id) => currentHass?.states?.[id]?.attributes?.device_class === 'humidity',
+    );
+    if (temperatureId || humidityId) {
+      const group = h('section', { class: 'plan-room-group' },
+        h('h3', {}, localize(currentHass, 'plan.sensorsTitle')));
+      if (temperatureId) addSensor(group, localize(currentHass, 'plan.temperatureLabel'), temperatureId, updaters);
+      if (humidityId) addSensor(group, localize(currentHass, 'plan.humidityLabel'), humidityId, updaters);
+      roomPanelBody.append(group);
+    }
+
+    const sensorIds = room.entities.filter((id) => {
+      const deviceClass = currentHass?.states?.[id]?.attributes?.device_class;
+      return motionClasses.has(deviceClass) || doorClasses.has(deviceClass);
+    });
+    if (sensorIds.length) {
+      const group = h('section', { class: 'plan-room-group' },
+        h('h3', {}, localize(currentHass, 'plan.sensorsTitle')));
+      for (const id of sensorIds) {
+        const entity = currentHass?.states?.[id];
+        addSensor(group, entity?.attributes?.friendly_name ?? id, id, updaters);
+      }
+      roomPanelBody.append(group);
+    }
+
+    panelUpdate = (nextHass) => {
+      for (const update of updaters) update(nextHass);
+    };
+    panelUpdate(currentHass);
+  }
+
+  function openRoom(roomId, opener) {
+    const room = roomConfig.get(roomId);
+    if (!room) return;
+    panelRoom = room;
+    panelOpener = opener;
+    roomPanelTitle.textContent = room.label;
+    buildRoomPanel(room);
+    roomPanel.hidden = false;
+    roomPanelClose.focus?.();
   }
 
   function openControls(entityId) {
@@ -325,15 +575,11 @@ export function createPlanView({ hass, plan, rooms = [] }) {
       tabindex: '0',
       role: 'button',
       'aria-label': room.label,
-      onclick: () => {
-        roomPanelTitle.textContent = room.label;
-        roomPanel.hidden = false;
-      },
+      onclick: () => openRoom(room.id, polygon),
       onkeydown: (event) => {
         if (event.key !== 'Enter' && event.key !== ' ') return;
         event.preventDefault();
-        roomPanelTitle.textContent = room.label;
-        roomPanel.hidden = false;
+        openRoom(room.id, polygon);
       },
     });
     polygon.dataset.room = room.id;
@@ -444,6 +690,7 @@ export function createPlanView({ hass, plan, rooms = [] }) {
     currentHass = nextHass;
     updateStatus(nextHass);
     updateRoomReadouts(nextHass);
+    if (panelRoom) panelUpdate(nextHass);
     for (const [entityId, marker] of markers) {
       const entity = nextHass?.states?.[entityId];
       marker.classList.toggle('on', entity?.state === 'on');
@@ -468,13 +715,13 @@ export function createPlanView({ hass, plan, rooms = [] }) {
     title.textContent = localize(nextHass, 'plan.title');
     moreInfo.textContent = localize(nextHass, 'plan.moreInfo');
     closeControls.setAttribute('aria-label', localize(nextHass, 'plan.close'));
-    roomPanel.querySelector('.plan-control-action').setAttribute('aria-label', localize(nextHass, 'plan.close'));
-    roomPanel.querySelector('.plan-control-action').textContent = localize(nextHass, 'plan.close');
+    roomPanelClose.setAttribute('aria-label', localize(nextHass, 'plan.close'));
+    roomPanelClose.textContent = localize(nextHass, 'plan.close');
     brightnessRow.querySelector('span').textContent = localize(nextHass, 'plan.brightness');
     colourTemperatureRow.querySelector('span').textContent = localize(nextHass, 'plan.colourTemperature');
     colourRow.querySelector('span').textContent = localize(nextHass, 'plan.colour');
   }
 
   update(hass);
-  return { root: section, update };
+  return { root: section, update, openRoom };
 }
