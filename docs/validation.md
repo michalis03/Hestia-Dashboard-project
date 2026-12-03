@@ -7,6 +7,7 @@ The Community Edition is licensed under MIT. Preserve the copyright and license 
 ## Verified
 
 - Unit tests cover configuration validation, duplicate bindings, no-area discovery and registry area precedence.
+- Synthetic-DOM tests cover the plan editor: three clicked points close into a room polygon and a two-point room is refused; a wall drawn next to an existing endpoint snaps to it; devices are added, moved with the arrow keys and removed from the plan while the entity stays in its room, and moving updates only the selected marker node; pointer placements snap to a whole-percent grid and each edit is clamped into the 0–100 viewbox; undo restores an operation, keeps at most twenty steps and works with Ctrl+Z; a plan naming an unknown room is rejected with a message; the editor path emits the plan through `config-changed` and keeps it when the room form is applied afterwards; the dashboard path reports success and a refused save, and the configured-card save keeps all five refusals (no candidate, two candidates, YAML mode, a rejected save and a non-admin) with no write; a card administrator gets an **Edit plan** button in the House tab while a non-admin sees none; and the controls are labelled in Greek.
 - Two local builds produced byte-identical bundles. The dependency audit reported zero known vulnerabilities. The source, docs, examples, tests and built bundle passed a targeted check for household entity IDs, credential patterns and private addresses.
 - A loopback Home Assistant Core 2026.11.1 installation loaded the built asset. The graphical Lovelace editor discovered a synthetic temperature entity, applied the selection, and saved the card. A separately authenticated Chromium session with a narrow viewport showed the saved room and entity and the original neighboring card.
 - A browser fixture exercised the missing-to-present state transition without losing the saved binding.
@@ -46,6 +47,8 @@ The Community Edition is licensed under MIT. Preserve the copyright and license 
 ## Pending
 
 Additional browser engines, non-admin permissions, and feature coverage beyond the first room overview remain to be tested.
+
+The plan editor has not been checked in a live Home Assistant installation or a real browser, so its pointer drawing, snapping feel, marker dragging and the **Edit plan** button inside the House tab have only been exercised in a synthetic DOM. Drawing rooms, walls, doors and fixtures needs a pointer; device selection, movement, removal and undo are keyboard operable.
 
 Installing the card through HACS as a custom repository and upgrading it through HACS have not been tried, and neither flow has been exercised in a live Home Assistant UI. A Marketplace upgrade of an existing installation to 0.1.1 was exercised in a live Home Assistant UI.
 
