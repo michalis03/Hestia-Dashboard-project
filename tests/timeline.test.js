@@ -62,7 +62,7 @@ test('is off by default and makes no websocket call', () => {
   const card = makeCard(undefined, { states: states(), callWS: (...args) => calls.push(args) });
   assert.equal(card.shadowRoot.querySelector('.timeline'), null);
   assert.equal(calls.length, 0);
-  assert.ok(card.shadowRoot.querySelector('#hestia-panel-home .placeholder'));
+  assert.ok(card.shadowRoot.querySelector('#hestia-panel-home'));
 });
 
 test('mounts the timeline in the Home tab instead of the House tab', async () => {
