@@ -1,6 +1,7 @@
 // The app shell: rail, header and client-side tabs, shared by the card and its
 // tests. Every node is built with the DOM helper; nothing here parses markup.
 import { h } from './dom.js';
+import { createHomeSummary } from './home-summary.js';
 import { localize } from './localize.js';
 import { createPlanView } from './plan.js';
 
@@ -176,6 +177,12 @@ export function createShell({
     }
   }
 
+  // The Home tab always has the day summary; the timeline module, when
+  // configured, is added after it by the card.
+  const homeSummary = createHomeSummary({ hass, hestia });
+  panels.get('home').querySelector('.placeholder')?.remove();
+  panels.get('home').append(homeSummary.root);
+
   // The House tab's plan, when the configuration has one. The card keeps its
   // room overview below it until the room panel item replaces that list.
   const planView = hestia.plan && Array.isArray(hestia.rooms) && hestia.rooms.length
@@ -256,6 +263,7 @@ export function createShell({
     }
 
     updateLabels(nextHass);
+    homeSummary.update(nextHass, now);
     planView?.update(nextHass);
     select(current);
   }
