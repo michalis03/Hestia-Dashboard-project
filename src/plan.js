@@ -2,6 +2,7 @@
 // the plan never parses markup; state changes update the existing nodes.
 import { h } from './dom.js';
 import { localize } from './localize.js';
+import { placeRoomLabel } from './plan-labels.js';
 
 const longPressMs = 500;
 
@@ -583,25 +584,25 @@ export function createPlanView({ hass, plan, rooms = [] }) {
       },
     });
     polygon.dataset.room = room.id;
-    const centre = entry.points.reduce(
-      (sum, [x, y]) => [sum[0] + x / entry.points.length, sum[1] + y / entry.points.length],
-      [0, 0],
-    );
+    // The stored device coordinates stay untouched; only the label moves, to
+    // the nearest position inside the room that clears every marker in the
+    // plan, so a neighbouring room's marker cannot cover it either.
+    const centre = placeRoomLabel(entry.points, plan.devices ?? [], room.label);
     const label = h(
       'text',
-      { class: 'plan-room-label', x: centre[0], y: centre[1], 'text-anchor': 'middle' },
+      { class: 'plan-room-label', x: centre.x, y: centre.y, 'text-anchor': 'middle' },
       room.label,
     );
     const temperatureText = h('text', {
       class: 'plan-room-temperature is-empty',
-      x: centre[0],
-      y: centre[1] + 4,
+      x: centre.x,
+      y: centre.y + 4,
       'text-anchor': 'middle',
     });
     const humidityText = h('text', {
       class: 'plan-room-humidity is-empty',
-      x: centre[0],
-      y: centre[1] + 8,
+      x: centre.x,
+      y: centre.y + 8,
       'text-anchor': 'middle',
     });
     roomGroup.append(polygon, label, temperatureText, humidityText);
