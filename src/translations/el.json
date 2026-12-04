@@ -39,6 +39,8 @@
   "home.connectivity": "Χωρίς σύνδεση: {name}",
   "home.open": "Ανοιχτό: {name}",
   "home.weatherWithTemperature": "{state} · {temperature}",
+  "home.moodsTitle": "Διαθέσεις",
+  "home.moodConfirm": "Εκτέλεση {name};",
   "theme.sky": "Ακολουθεί τον ήλιο",
   "theme.device": "Ταίριασμα συσκευής",
   "theme.daylight": "Φως ημέρας",
