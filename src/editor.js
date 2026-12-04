@@ -476,7 +476,7 @@ export class HestiaEditor extends HTMLElement {
     groups.forEach((group, index) => {
       const [up, down] = group.querySelectorAll('.room-controls button');
       up.disabled = index === 0;
-      down.disabled = groups.length - 1 === index;
+      down.disabled = index === groups.length - 1;
     });
   }
 }

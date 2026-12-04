@@ -23,6 +23,10 @@ export function createMoods({ hass, hestia = {} }) {
   const moods = Array.isArray(hestia.moods) ? hestia.moods : [];
   const controls = [];
 
+  function serviceParts(mood) {
+    return typeof mood.service === 'string' ? mood.service.split('.') : [];
+  }
+
   function runMood(mood) {
     if (mood.confirm === true) {
       const confirm = typeof globalThis.confirm === 'function' ? globalThis.confirm : undefined;
@@ -31,11 +35,11 @@ export function createMoods({ hass, hestia = {} }) {
       }
     }
     if (mood.script) {
-      currentHass?.callService('script', 'turn_on', { entity_id: mood.script });
+      currentHass?.callService('script', 'turn_on', { entity_id: mood.script })?.catch?.(() => {});
       return;
     }
-    const [domain, service] = mood.service.split('.');
-    currentHass?.callService(domain, service, {});
+    const [domain, service] = serviceParts(mood);
+    currentHass?.callService(domain, service, {})?.catch?.(() => {});
   }
 
   const grid = h('div', { class: 'home-mood-grid' });
@@ -70,8 +74,13 @@ export function createMoods({ hass, hestia = {} }) {
     title.textContent = localize(nextHass, 'home.moodsTitle');
     for (const { mood, button } of controls) {
       const scriptEntity = mood.script ? nextHass?.states?.[mood.script] : undefined;
-      const unavailable = Boolean(mood.script)
-        && (!scriptEntity || scriptEntity.state === 'unavailable');
+      const [domain, service] = serviceParts(mood);
+      // A service that the server no longer offers is as gone as a missing
+      // script entity. Without a service list there is nothing to compare.
+      const serviceMissing = Boolean(mood.service) && Boolean(nextHass?.services)
+        && !nextHass.services?.[domain]?.[service];
+      const unavailable = serviceMissing || (Boolean(mood.script)
+        && (!scriptEntity || scriptEntity.state === 'unavailable'));
       button.disabled = unavailable;
       if (unavailable) button.title = localize(nextHass, 'card.missingEntity');
       else button.removeAttribute('title');

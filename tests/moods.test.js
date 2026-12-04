@@ -134,6 +134,25 @@ test('a missing script entity disables its mood', () => {
   assert.deepEqual(calls, []);
 });
 
+test('a service the server no longer offers disables its mood', () => {
+  const calls = [];
+  const card = makeCard(calls);
+  const next = makeHass(calls);
+  next.services = { script: { turn_on: {} } };
+  card.hass = next;
+
+  const [button] = buttons(card);
+  assert.equal(button.disabled, true);
+  assert.equal(button.title, 'Missing entity');
+  click(button);
+  assert.deepEqual(calls, []);
+
+  next.services = { light: { turn_on: {} } };
+  card.hass = next;
+  assert.equal(button.disabled, false);
+  assert.equal(button.hasAttribute('title'), false);
+});
+
 test('a configuration without moods renders nothing', () => {
   const card = makeCard([], []);
   assert.equal(card.shadowRoot.querySelector('.home-moods').hidden, true);
