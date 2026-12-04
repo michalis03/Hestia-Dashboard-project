@@ -73,6 +73,8 @@ The room summary chips have not been checked in a live Home Assistant installati
 
 The climate panel has not been checked in a live Home Assistant installation.
 
+The Home tab mood buttons have not been checked in a live Home Assistant installation or a real browser; their service calls, the browser confirmation prompt and the disabled state have only been exercised in a synthetic DOM.
+
 The first-run onboarding wizard's administrator check has not been tried with a real non-admin user.
 
 The onboarding wizard's direct dashboard save has not been exercised for non-admin users, YAML-mode dashboards, sections views or cards nested inside stacks; synthetic-DOM tests with a mocked `hass.callWS` remain the only coverage for those, and whether Home Assistant reports the dashboard mode for every dashboard is not proven.
@@ -100,8 +102,6 @@ The viewport height caps for the House plan and the plan editor have only been c
 The House tab room panel has not been checked in a live Home Assistant installation or a real browser; its focus handling, light and climate controls and empty state have only been exercised in a synthetic DOM.
 
 The plan label placement has not been checked in a live browser; its clearance uses an estimated text width, so a very wide glyph font could still touch a marker in practice.
-
-The Home tab mood buttons have not been checked in a live Home Assistant installation or a real browser; their service calls, the browser confirmation prompt and the disabled state have only been exercised in a synthetic DOM.
 
 The complete v0.4.0 app has not been re-tested in a live Home Assistant installation; the live test stays pending until the maintainer re-tests it.
 
