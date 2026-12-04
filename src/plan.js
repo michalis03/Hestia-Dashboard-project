@@ -32,7 +32,7 @@ const planStyles = `
   .plan-control-row { display: grid; grid-template-columns: 8rem minmax(0, 1fr); align-items: center; gap: 8px; }
   .plan-control-row[hidden] { display: none; }
   .plan-control-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-  .plan-control-action { padding: 6px 12px; border: 1px solid var(--hestia-border, #ddd); border-radius: 8px; background: var(--card-background-color, #fff); color: var(--primary-text-color, #212121); cursor: pointer; }
+  .plan-control-action { justify-self: start; width: auto; padding: 6px 12px; border: 1px solid var(--hestia-border, var(--divider-color, #ddd)); border-radius: 8px; background: var(--hestia-surface, var(--card-background-color, #fff)); color: var(--hestia-text, var(--primary-text-color, #212121)); font: inherit; cursor: pointer; }
   .plan-control-action:focus-visible { outline: 2px solid var(--hestia-accent, #03a9f4); outline-offset: 2px; }
   .plan-room-panel { max-height: 70vh; overflow: auto; }
   .plan-room-panel-body { display: grid; gap: 12px; }
