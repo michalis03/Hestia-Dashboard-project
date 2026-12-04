@@ -44,6 +44,7 @@ The Community Edition is licensed under MIT. Preserve the copyright and license 
 - Unit and synthetic-DOM tests cover the generated default layout: rooms are laid out in a plain grid sized by their count, every polygon is inside the viewbox with no overlap, every room appears once in area order, each room's label point is inside its polygon, every configured light appears once at a spread-out position inside its room, a room without lights still renders, an empty home produces an empty plan and the card keeps its empty state, and the same rooms always produce the same plan. Card-level tests cover the generated plan appearing in the House tab and a drawn plan never being replaced.
 - Synthetic-DOM tests cover the House tab room panel: it opens from a plan polygon and from the room list for the right room; it lists only that room's lights, climate, temperature, humidity, motion and door entities; light toggle, brightness, colour temperature and colour call the expected services with the chosen values; the climate controls respect `min_temp`, `max_temp` and `target_temp_step`; Escape closes it and returns focus to the opener; an entity removed mid-session leaves the panel open with a missing state and disabled control; and a room with no entities shows an empty state.
 - The v0.4.0 app shell, eight themes, House tab plan and generated layout, plan editor and room panel are covered by the synthetic-DOM tests above. They are test-verified only; none has been exercised in a live Home Assistant installation.
+- Synthetic-DOM tests cover the Home tab summary: the hero shows the greeting from the Home Assistant user (or a mapped person), the date, the weather state with its temperature and the inside temperature, and hides the chips when those entities are absent; the "Needs you" list shows only discovered problems — low batteries, unavailable entities, pending updates, connectivity and open doors or windows — skips registry-hidden entities, produces exactly one row per problem with its entity name, shows a single empty state for a healthy home, is narrowed by the configured watch list, drops a row when its condition clears, and opens more-info for the row's entity; it is localized into Greek.
 
 ## Pending
 
@@ -94,5 +95,7 @@ The generated default layout has not been checked in a live Home Assistant insta
 The House tab room panel has not been checked in a live Home Assistant installation or a real browser; its focus handling, light and climate controls and empty state have only been exercised in a synthetic DOM.
 
 The complete v0.4.0 app has not been re-tested in a live Home Assistant installation; the live test stays pending until the maintainer re-tests it.
+
+The Home tab summary and "Needs you" list have not been checked in a live Home Assistant installation or a real browser; the low-battery threshold is a design constant, and the rows and hero have only been exercised in a synthetic DOM.
 
 [Home Assistant custom card documentation](https://contributors.home-assistant.io/frontend/custom-ui/card/) · [Marketplace dashboard packaging](https://contributors.home-assistant.io/marketplace/guides/dashboard/)
