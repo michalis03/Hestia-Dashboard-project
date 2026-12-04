@@ -62,6 +62,17 @@ test('is off by default and makes no websocket call', () => {
   const card = makeCard(undefined, { states: states(), callWS: (...args) => calls.push(args) });
   assert.equal(card.shadowRoot.querySelector('.timeline'), null);
   assert.equal(calls.length, 0);
+  assert.ok(card.shadowRoot.querySelector('#hestia-panel-home'));
+});
+
+test('mounts the timeline in the Home tab instead of the House tab', async () => {
+  const card = makeCard(true, { states: states(), callWS: () => Promise.resolve(events()) });
+  await flush();
+  const home = card.shadowRoot.querySelector('#hestia-panel-home');
+  const house = card.shadowRoot.querySelector('#hestia-panel-house');
+  assert.ok(home.querySelector('.timeline'), 'the timeline is in the Home tab');
+  assert.equal(house.querySelector('.timeline'), null, 'the House tab has no timeline');
+  assert.equal(home.querySelector('.placeholder'), null, 'the Home placeholder is replaced');
 });
 
 test('loads today\'s logbook events for the configured entities', async () => {
@@ -184,14 +195,15 @@ test('shows an empty message when there are no events today', async () => {
   assert.equal(card.shadowRoot.querySelector('.timeline-empty').textContent, 'No events today.');
 });
 
-test('keeps the card alive when the websocket call fails', async () => {
+test('keeps the tab usable when the websocket call fails', async () => {
   const card = makeCard(true, {
     states: states(),
     callWS: () => Promise.reject(new Error('not supported')),
   });
   await flush();
-  const section = card.shadowRoot.querySelector('.timeline');
-  assert.ok(section);
+  const home = card.shadowRoot.querySelector('#hestia-panel-home');
+  const section = home.querySelector('.timeline');
+  assert.ok(section, 'the Home tab is still rendered');
   assert.equal(section.querySelectorAll('.timeline-marker').length, 0);
   assert.equal(section.querySelector('.timeline-empty').textContent, '');
 });
