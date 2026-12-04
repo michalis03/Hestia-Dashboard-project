@@ -8,11 +8,11 @@ const longPressMs = 500;
 // The plan styles live with the view so the House tab does not need the card to
 // carry them. Every colour falls back to Home Assistant's own variables.
 const planStyles = `
-  .plan { padding: 16px; border: 1px solid var(--hestia-border, var(--divider-color, #ddd)); border-radius: var(--hestia-radius, var(--ha-card-border-radius, 12px)); background: var(--hestia-surface, var(--secondary-background-color, #f5f5f5)); }
+  .plan { --hestia-plan-max: calc(100vh - 13rem); padding: 16px; border: 1px solid var(--hestia-border, var(--divider-color, #ddd)); border-radius: var(--hestia-radius, var(--ha-card-border-radius, 12px)); background: var(--hestia-surface, var(--secondary-background-color, #f5f5f5)); }
   .plan h2 { margin: 0 0 12px; }
   .plan-chips { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 10px; }
-  .plan-canvas { border-radius: 8px; overflow: hidden; background: var(--hestia-background, var(--card-background-color, #fff)); }
-  .plan-svg { display: block; width: 100%; height: auto; aspect-ratio: 1 / 1; }
+  .plan-canvas { display: grid; justify-items: center; border-radius: 8px; overflow: hidden; background: var(--hestia-background, var(--card-background-color, #fff)); }
+  .plan-svg { display: block; width: min(100%, var(--hestia-plan-max)); max-height: var(--hestia-plan-max); height: auto; aspect-ratio: 1 / 1; }
   .plan-room { fill: color-mix(in srgb, var(--hestia-surface, #f5f5f5) 82%, transparent); stroke: var(--hestia-border, #ddd); stroke-width: 0.6; cursor: pointer; }
   .plan-room.lit { fill: color-mix(in srgb, var(--hestia-accent, #03a9f4) 26%, transparent); stroke: var(--hestia-accent, #03a9f4); }
   .plan-room:focus-visible { stroke-width: 1.4; }
