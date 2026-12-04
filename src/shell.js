@@ -65,7 +65,6 @@ export function createShell({
   hestia = {},
   view = 'home',
   compact = false,
-  onAuto,
   onSelect,
 } = {}) {
   let current = shellTabs.some((tab) => tab.id === view) ? view : 'home';
@@ -146,17 +145,11 @@ export function createShell({
     h('ha-icon', { icon: 'mdi:microphone', 'aria-hidden': 'true' }),
     h('span', { class: 'label' }),
   );
-  const autoRail = h(
-    'button',
-    { type: 'button', class: 'rail-action', onclick: () => onAuto?.() },
-    h('ha-icon', { icon: 'mdi:auto-mode', 'aria-hidden': 'true' }),
-    h('span', { class: 'label' }),
-  );
   const rail = h(
     'nav',
     { class: 'rail' },
     tablist,
-    h('div', { class: 'rail-actions' }, assistRail, autoRail),
+    h('div', { class: 'rail-actions' }, assistRail),
   );
 
   const panelsHost = h('div', { class: 'panels' });
@@ -222,8 +215,6 @@ export function createShell({
       button.querySelector('.label').textContent = localize(nextHass, 'shell.assist');
       button.setAttribute('aria-label', localize(nextHass, 'shell.assist'));
     }
-    autoRail.querySelector('.label').textContent = localize(nextHass, 'shell.auto');
-    autoRail.setAttribute('aria-label', localize(nextHass, 'shell.auto'));
     weatherChip.setAttribute('aria-label', localize(nextHass, 'shell.weather'));
     for (const tab of shellTabs) {
       const placeholder = panels.get(tab.id).querySelector('.placeholder');
