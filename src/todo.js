@@ -27,6 +27,9 @@ export function createTodoList({ hass, hestia = {} }) {
   let unsubscribe;
   let destroyed = false;
   let subscribed = false;
+  // Bumped on every teardown so a subscription that resolves late cannot
+  // attach to a list that has already been disconnected.
+  let generation = 0;
 
   const title = h('h2', {}, localize(currentHass, 'home.shoppingTitle'));
   const list = h('ul', { class: 'home-todo-items' });
@@ -94,20 +97,24 @@ export function createTodoList({ hass, hestia = {} }) {
     const canCall = typeof currentHass?.callWS === 'function';
     if (!canSubscribe && !canCall) return;
     subscribed = true;
-    if (typeof currentHass?.connection?.subscribeMessage === 'function') {
+    const current = ++generation;
+    const retry = () => {
+      if (current === generation) subscribed = false;
+    };
+    if (canSubscribe) {
       currentHass.connection.subscribeMessage((event) => {
         if (event?.entity_id && event.entity_id !== entityId) return;
         applyResponse(event);
       }, { type: 'todo/item/subscribe', entity_id: entityId })
         .then((stop) => {
-          if (destroyed) stop?.();
+          if (destroyed || current !== generation || !subscribed) stop?.();
           else unsubscribe = stop;
         })
-        .catch(() => {});
+        .catch(retry);
     } else {
       currentHass?.callWS?.({ type: 'todo/item/subscribe', entity_id: entityId })
         ?.then?.(applyResponse)
-        ?.catch?.(() => {});
+        ?.catch?.(retry);
     }
     currentHass?.callWS?.({ type: 'todo/item/list', entity_id: entityId })
       ?.then?.(applyResponse)
@@ -123,13 +130,31 @@ export function createTodoList({ hass, hestia = {} }) {
     if (!subscribed) subscribe();
   }
 
-  function destroy() {
-    destroyed = true;
+  function unsubscribeNow() {
+    generation += 1;
     if (typeof unsubscribe === 'function') unsubscribe();
     unsubscribe = undefined;
+    subscribed = false;
+  }
+
+  // Home Assistant detaches and re-attaches the same card element when the
+  // user changes dashboards or views, so a disconnect is temporary and a
+  // later connect subscribes again. `destroy` is only for a replaced render.
+  function disconnect() {
+    unsubscribeNow();
+  }
+
+  function connect() {
+    if (destroyed) return;
+    subscribe();
+  }
+
+  function destroy() {
+    destroyed = true;
+    unsubscribeNow();
   }
 
   subscribe();
   update(hass);
-  return { root, update, destroy };
+  return { root, update, connect, disconnect, destroy };
 }

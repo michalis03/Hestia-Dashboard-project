@@ -138,6 +138,54 @@ test('the shopping list unsubscribes when the card is removed', async () => {
   assert.equal(hass.unsubs.length, 1);
 });
 
+test('reattaching the card subscribes again', async () => {
+  const calls = [];
+  const card = makeCard(calls);
+  const hass = card.__hass;
+  await settle();
+  card.remove();
+  assert.equal(hass.unsubs.length, 1);
+
+  document.body.append(card);
+  await settle();
+  assert.equal(calls.filter(([kind]) => kind === 'subscribe').length, 2);
+
+  card.remove();
+  assert.equal(hass.unsubs.length, 2);
+});
+
+test('a rejected subscription is retried on the next update', async () => {
+  const calls = [];
+  const card = document.createElement('hestia-community');
+  card.setConfig({ type: 'custom:hestia-community', hestia: baseHestia });
+  let attempts = 0;
+  const stop = () => {};
+  const hass = {
+    locale: { language: 'en' },
+    states: {},
+    callService: (...args) => calls.push(['service', ...args]),
+    callWS: async (message) => {
+      calls.push(['ws', message]);
+      return { items: [] };
+    },
+    connection: {
+      subscribeMessage: async () => {
+        attempts += 1;
+        if (attempts === 1) throw new Error('connection is not ready');
+        return stop;
+      },
+    },
+  };
+  card.hass = hass;
+  document.body.append(card);
+  await settle();
+  assert.equal(attempts, 1);
+
+  card.hass = { ...hass };
+  await settle();
+  assert.equal(attempts, 2);
+});
+
 test('an announcement sends the configured phrase to the configured target', async () => {
   const calls = [];
   const card = makeCard(calls);
