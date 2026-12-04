@@ -475,8 +475,12 @@ class HestiaCard extends HTMLElement {
     });
   }
 
+  connectedCallback() {
+    this.#shell?.connect?.();
+  }
+
   disconnectedCallback() {
-    this.#shell?.destroy?.();
+    this.#shell?.disconnect?.();
   }
 
   #render() {
