@@ -12,12 +12,12 @@ const wallSnap = 6;
 const grid = 1;
 
 const styles = `
-  .plan-editor { display: grid; gap: 10px; padding: 12px; border: 1px solid var(--hestia-border, var(--divider-color, #ddd)); border-radius: var(--hestia-radius, 10px); background: var(--hestia-background, var(--card-background-color, #fff)); }
-  .plan-editor-toolbar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .plan-editor { --hestia-plan-editor-max: calc(100vh - 16rem); display: grid; gap: 10px; padding: 12px; border: 1px solid var(--hestia-border, var(--divider-color, #ddd)); border-radius: var(--hestia-radius, 10px); background: var(--hestia-background, var(--card-background-color, #fff)); }
+  .plan-editor-toolbar { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding-block: 6px; background: var(--hestia-background, var(--card-background-color, #fff)); }
   .plan-editor-toolbar button { padding: 6px 10px; border: 1px solid var(--hestia-border, var(--divider-color, #ddd)); border-radius: 8px; background: var(--hestia-surface, var(--card-background-color, #fff)); color: var(--hestia-text, var(--primary-text-color, #212121)); cursor: pointer; }
   .plan-editor-toolbar button[aria-pressed="true"] { background: var(--hestia-accent, var(--primary-color, #03a9f4)); color: var(--hestia-accent-text, #fff); }
   .plan-editor-toolbar select, .plan-editor-toolbar input { box-sizing: border-box; padding: 4px 6px; color: var(--hestia-text, var(--primary-text-color, #212121)); background: var(--hestia-surface, var(--card-background-color, #fff)); border: 1px solid var(--hestia-border, var(--divider-color, #ddd)); border-radius: 6px; font: inherit; }
-  .plan-editor-canvas { display: block; width: 100%; aspect-ratio: 1 / 1; border-radius: 8px; background: var(--hestia-surface, var(--secondary-background-color, #f5f5f5)); touch-action: none; }
+  .plan-editor-canvas { display: block; width: min(100%, var(--hestia-plan-editor-max)); max-height: var(--hestia-plan-editor-max); height: auto; margin-inline: auto; aspect-ratio: 1 / 1; border-radius: 8px; background: var(--hestia-surface, var(--secondary-background-color, #f5f5f5)); touch-action: none; }
   .plan-editor-room { fill: color-mix(in srgb, var(--hestia-surface, #f5f5f5) 80%, transparent); stroke: var(--hestia-border, #ddd); stroke-width: 0.6; }
   .plan-editor-draft { fill: none; stroke: var(--hestia-accent, #03a9f4); stroke-width: 0.8; stroke-dasharray: 1.5 1.5; }
   .plan-editor-point { fill: var(--hestia-accent, #03a9f4); }

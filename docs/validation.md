@@ -46,6 +46,7 @@ The Community Edition is licensed under MIT. Preserve the copyright and license 
 - Synthetic-DOM tests cover plan label placement: a device marker at the polygon vertex centroid no longer touches the room-name box, several markers around a room keep their exact configured coordinates while the label moves clear of all of them, every label in a generated three-room plan clears every marker, and a room with no devices keeps its label centred. The placement is computed in viewbox units from the polygon, the marker radius and an estimated label box; it has not been measured against real rendered text.
 - The v0.4.0 app shell, eight themes, House tab plan and generated layout, plan editor and room panel are covered by the synthetic-DOM tests above. They are test-verified only; none has been exercised in a live Home Assistant installation.
 - Synthetic-DOM tests cover the Home tab summary: the hero shows the greeting from the Home Assistant user (or a mapped person), the date, the weather state with its temperature and the inside temperature, and hides the chips when those entities are absent; the "Needs you" list shows only discovered problems — low batteries, unavailable entities, pending updates, connectivity and open doors or windows — skips registry-hidden entities, produces exactly one row per problem with its entity name, shows a single empty state for a healthy home, is narrowed by the configured watch list, drops a row when its condition clears, and opens more-info for the row's entity; it is localized into Greek.
+- Synthetic-DOM tests cover the House plan height rule: the plan sets `--hestia-plan-max` from `100vh`, the SVG uses it as both `max-height` and the `min(100%, …)` width so it scales down without cropping and stays square, and the viewbox stays `0 0 100 100`. The plan editor sets its own viewport-derived cap, keeps the toolbar sticky at the top and caps the canvas with the same scale-down rule.
 
 ## Pending
 
@@ -92,6 +93,8 @@ The extended wizard's app-settings step has not been exercised in a live Home As
 The House tab plan has not been checked in a live Home Assistant installation or a real browser; its SVG, tap and long-press gestures, quick controls and status chips have only been exercised in a synthetic DOM.
 
 The generated default layout has not been checked in a live Home Assistant installation or a real browser; its grid, label points and light positions have only been exercised in a synthetic DOM.
+
+The viewport height caps for the House plan and the plan editor have only been checked through their CSS rules in a synthetic DOM; no real browser or phone viewport has measured them.
 
 The House tab room panel has not been checked in a live Home Assistant installation or a real browser; its focus handling, light and climate controls and empty state have only been exercised in a synthetic DOM.
 
