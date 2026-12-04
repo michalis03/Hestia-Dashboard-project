@@ -94,11 +94,11 @@ The House tab plan has not been checked in a live Home Assistant installation or
 
 The generated default layout has not been checked in a live Home Assistant installation or a real browser; its grid, label points and light positions have only been exercised in a synthetic DOM.
 
+The viewport height caps for the House plan and the plan editor have only been checked through their CSS rules in a synthetic DOM; no real browser or phone viewport has measured them.
+
 The House tab room panel has not been checked in a live Home Assistant installation or a real browser; its focus handling, light and climate controls and empty state have only been exercised in a synthetic DOM.
 
 The plan label placement has not been checked in a live browser; its clearance uses an estimated text width, so a very wide glyph font could still touch a marker in practice.
-
-The viewport height caps for the House plan and the plan editor have only been checked through their CSS rules in a synthetic DOM; no real browser or phone viewport has measured them.
 
 The complete v0.4.0 app has not been re-tested in a live Home Assistant installation; the live test stays pending until the maintainer re-tests it.
 
