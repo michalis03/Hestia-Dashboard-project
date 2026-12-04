@@ -120,6 +120,37 @@ test('the card editor restores and round-trips every app setting', () => {
   assert.deepEqual(hestia.moods, settings.moods);
 });
 
+test('moods are editable in the card editor and round-trip', () => {
+  const editor = makeEditor(settings);
+  const emitted = changes(editor);
+
+  const row = editor.querySelector('.mood-row');
+  const name = row.querySelector('input[type="text"]');
+  name.value = 'Evening light';
+  name.dispatchEvent(new window.Event('input'));
+
+  const add = [...editor.querySelectorAll('button')].find((node) => node.textContent === 'Add mood');
+  add.click();
+  const added = [...editor.querySelectorAll('.mood-row')].at(-1);
+  const inputs = [...added.querySelectorAll('input[type="text"]')];
+  inputs[0].value = 'Away';
+  inputs[0].dispatchEvent(new window.Event('input'));
+  inputs[2].value = 'scene.turn_on';
+  inputs[2].dispatchEvent(new window.Event('input'));
+
+  apply(editor);
+  assert.equal(emitted.length, 1);
+  assert.deepEqual(emitted[0].hestia.moods, [
+    {
+      name: 'Evening light',
+      icon: 'mdi:book-open-page-variant',
+      colour: '#a33d12',
+      service: 'light.turn_on',
+    },
+    { name: 'Away', icon: 'mdi:star', colour: '#a33d12', service: 'scene.turn_on' },
+  ]);
+});
+
 test('clearing an app setting removes it from the emitted configuration', () => {
   const editor = makeEditor(settings);
   const emitted = changes(editor);
