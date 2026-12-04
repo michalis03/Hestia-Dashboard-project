@@ -287,6 +287,8 @@ export function createShell({
     update,
     setCompact,
     openRoom: (id, opener) => planView?.openRoom(id, opener),
+    connect: () => homeTodo.connect(),
+    disconnect: () => homeTodo.disconnect(),
     destroy: () => homeTodo.destroy(),
   };
   update(hass, new Date());
