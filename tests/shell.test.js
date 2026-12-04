@@ -201,3 +201,17 @@ test('falls back to the user name when the mapped person entity is missing', () 
   }));
   assert.equal(shell.header.querySelector('.greeting').textContent, 'Hello, Sample user');
 });
+
+test('reports the selected tab and starts from the given view', () => {
+  const selected = [];
+  const shell = mount(createShell({
+    hass: hass(),
+    view: 'climate',
+    onSelect: (view) => selected.push(view),
+  }));
+  assert.equal(shell.view, 'climate');
+  assert.equal(shell.panels.get('climate').hidden, false);
+  assert.equal(shell.panels.get('home').hidden, true);
+  shell.tabButtons.get('system').click();
+  assert.deepEqual(selected, ['climate', 'system']);
+});
