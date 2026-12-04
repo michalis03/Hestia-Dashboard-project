@@ -766,7 +766,11 @@ class HestiaCard extends HTMLElement {
         this.#timelineMessage = element('p', '');
         this.#timelineMessage.className = 'timeline-empty';
         timeline.append(this.#timelineTitle, this.#timelineTrack, this.#timelineList, this.#timelineMessage);
-        panel.append(timeline);
+        // Today's timeline is the first Home tab module. The placeholder goes
+        // so the tab shows the timeline rather than "coming soon" above it.
+        const home = this.#shell.panels.get('home');
+        home.querySelector('.placeholder')?.remove();
+        home.append(timeline);
       }
       this.#ensurePlanEdit();
     }
