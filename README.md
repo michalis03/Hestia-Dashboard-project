@@ -18,7 +18,7 @@ The current release is a smaller thing than that: a room-list card that groups y
 
 Hestia turns a Home Assistant dashboard into an app. It is one card, added to a panel view and given the whole screen, with a rail on the left and a header across the top.
 
-**The rail** carries Home, House, Climate, Music and System, plus buttons for Assist and Auto. It folds into a compact bar on a phone.
+**The rail** carries Home, House, Climate, Music and System, plus a button for Assist. It folds into a compact bar on a phone. An Auto button returns with ambient mode (#84).
 
 **The header** greets you with your Home Assistant user name, shows a large clock and the date, a weather chip that also reports the temperature inside, and a button that opens Assist.
 
