@@ -444,12 +444,11 @@ test('does not render the shell for a card without rooms', () => {
   assert.ok(card.shadowRoot.querySelector('.empty'));
 });
 
-test('dispatches hestia-auto from the shell Auto button', () => {
+test('renders no element that dispatches hestia-auto', () => {
   const card = makeCard({ states: states(), formatEntityState: (entity) => entity.state });
-  let calls = 0;
-  card.addEventListener('hestia-auto', () => { calls += 1; });
-  card.shadowRoot.querySelectorAll('.rail-action')[1].click();
-  assert.equal(calls, 1);
+  const actions = [...card.shadowRoot.querySelectorAll('.rail-action')];
+  assert.equal(actions.length, 1);
+  assert.equal(actions[0].querySelector('.label').textContent, 'Assist');
 });
 
 test('keeps the selected tab across a re-render', () => {
