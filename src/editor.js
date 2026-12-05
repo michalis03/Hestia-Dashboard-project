@@ -170,16 +170,35 @@ export class HestiaEditor extends HTMLElement {
     const discovered = discoverRooms(this.#hass);
     const previous = new Map(saved?.rooms.map((room) => [room.id, room]));
     const assigned = new Set(saved?.rooms.flatMap((room) => room.entities));
-    const offered = new Map(discovered.map((room) => [room.id, {
-      ...room,
-      entities: room.entities.filter((entity) => !assigned.has(entity.id)),
-    }]));
-    for (const room of previous.values()) {
-      const candidates = offered.get(room.id)?.entities ?? [];
+    const discoveredById = new Map(discovered.map((room) => [room.id, room]));
+    const discoveredByLabel = new Map(discovered.map((room) => [room.label.toLowerCase(), room]));
+    const claimed = new Set();
+    const offered = new Map();
+
+    // A saved room keeps its own id, name, order and entities. Its discovered
+    // area is matched by id first and then by name, so an older configuration
+    // whose ids differ from today's area ids still merges into one row.
+    for (const room of saved?.rooms ?? []) {
+      const byId = discoveredById.get(room.id);
+      const candidate = byId ?? discoveredByLabel.get(room.label.toLowerCase());
+      const match = candidate && !claimed.has(candidate.id) ? candidate : undefined;
+      if (match) claimed.add(match.id);
       const savedEntities = room.entities.map((id) => ({
         id, label: this.#hass.states?.[id]?.attributes?.friendly_name ?? id,
       }));
-      offered.set(room.id, { ...room, entities: [...savedEntities, ...candidates] });
+      const extra = (match?.entities ?? [])
+        .filter((entity) => !assigned.has(entity.id));
+      offered.set(room.id, { ...room, entities: [...savedEntities, ...extra] });
+    }
+
+    // Genuinely new areas follow the saved rooms. Their unselected entities
+    // stay unchecked because they are not in the saved configuration.
+    for (const room of discovered) {
+      if (claimed.has(room.id)) continue;
+      offered.set(room.id, {
+        ...room,
+        entities: room.entities.filter((entity) => !assigned.has(entity.id)),
+      });
     }
 
     // Rooms keep the saved order, then any newly discovered rooms follow.
