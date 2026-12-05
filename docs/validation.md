@@ -16,6 +16,7 @@ The Community Edition is licensed under MIT. Preserve the copyright and license 
 - Synthetic-DOM tests cover the quick toggle: only `light`, `switch`, `fan` and `input_boolean` rows get one, it follows state changes in place, unavailable entities are disabled, missing entities are hidden, the accessible label names the entity, and activating it calls `homeassistant.toggle`.
 - Synthetic-DOM tests cover the empty state and its pointer to the editor, the full-name tooltip on truncated rows, Home Assistant theme variables in the card styles, and the one-column-to-multi-column grid rules.
 - Unit tests cover the translation helper: English fallback without a locale or for an unknown language, Greek selection including a regional tag, parameter interpolation, a missing key, and that every key in `en.json` exists in every other translation file.
+- Synthetic-DOM tests cover the Home tab shopping list and announcements: a configured `shoppingList` subscribes through `todo/item/subscribe`, lists through `todo/item/list`, renders each item with its done state, adds typed text through `todo/item/add`, ticks an item through `todo/item/update`, unsubscribes when the card is removed and subscribes again when it is reattached, and retries a rejected subscription on the next update; a configured `announcements` target sends the clicked phrase through `notify`; and with no list entity or no target and phrases the sections stay hidden, render no buttons and make no websocket call.
 - Synthetic-DOM tests cover the editor's first-time setup, reopening a saved configuration, renaming a room, keeping an entity that disappeared, not offering an entity twice, an empty home and an invalid saved configuration; discovery tests cover area precedence, an empty home, an entity disappearing and each entity appearing once.
 - Unit tests cover room summaries: lights that are on, open doors, windows and generic openings, the first temperature and humidity sensor in room order, and rooms without states.
 - Synthetic-DOM tests cover the room header chips, hidden chips for rooms without data, formatted temperature and humidity values, Greek labels, and in-place updates that keep the same chip and row elements.
@@ -71,6 +72,8 @@ The Greek translations have not been reviewed by a native speaker.
 Light and dark theme appearance, the responsive grid, the empty state and native name tooltips have not been checked in a live Home Assistant installation or a real browser.
 
 The editor flows covered by the new tests have not been exercised in a live Home Assistant installation.
+
+The Home tab shopping list and announcements have not been checked in a live Home Assistant installation or a real browser; the todo subscription, item commands and announcement service call have only been exercised with a mocked `hass`.
 
 The room summary chips have not been checked in a live Home Assistant installation.
 
