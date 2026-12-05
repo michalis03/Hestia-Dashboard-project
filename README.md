@@ -100,7 +100,7 @@ The `hestia` schema below is written from `src/config.js`; the card-level option
 | `hestia` | object | yes | — | The Hestia configuration. When it is omitted on a fresh card, the first-run onboarding wizard appears instead. |
 | `timeline` | boolean | no | `false` | Show the optional "Today" timeline under the rooms. |
 | `floorplan` | object | no | none | Show the optional floor plan under the rooms. See the floor plan object below. |
-| `theme` | string | no | none | Set to `sun` to follow `sun.sun` with a day, dusk and night palette. Any other value leaves your Home Assistant theme in charge. |
+| `theme` | string | no | none | Legacy alias for the `hestia.theme` value `sky`. Prefer `hestia.theme`. |
 
 ### `hestia` object
 
@@ -108,6 +108,7 @@ The `hestia` schema below is written from `src/config.js`; the card-level option
 | --- | --- | --- | --- | --- |
 | `version` | number | yes | — | Schema version. Accepts `1`, `2` or `3`. Versions 1 and 2 are migrated to version 3 in memory. |
 | `rooms` | array | yes | — | The rooms to show. May be an empty list. |
+| `theme` | string | no | `daylight` | One of `sky`, `device`, `daylight`, `dusk`, `midnight`, `aegean`, `olive` or `graphite`. `sky` follows the sun, `device` follows the browser's light or dark preference, and the rest are fixed palettes. |
 
 ### Room object
 
