@@ -299,3 +299,97 @@ test('restores a saved room icon in the editor', () => {
   });
   assert.equal(textInputs(field(editor))[1].value, 'mdi:sofa');
 });
+
+const threeAreasHass = {
+  areas: {
+    living: { area_id: 'living', name: 'Living Room' },
+    bedroom: { area_id: 'bedroom', name: 'Bedroom' },
+    office: { area_id: 'office', name: 'Office' },
+    hall: { area_id: 'hall', name: 'Hall' },
+  },
+  devices: {},
+  entities: {
+    'light.example_lamp': { area_id: 'living' },
+    'sensor.example_temperature': { area_id: 'living' },
+    'light.example_bed': { area_id: 'bedroom' },
+    'light.example_office': { area_id: 'office' },
+    'light.example_new': { area_id: 'office' },
+    'light.example_hall': { area_id: 'hall' },
+  },
+  states: {
+    'light.example_lamp': {
+      entity_id: 'light.example_lamp',
+      state: 'on',
+      attributes: { friendly_name: 'Example lamp' },
+    },
+    'sensor.example_temperature': {
+      entity_id: 'sensor.example_temperature',
+      state: '21.5',
+      attributes: { friendly_name: 'Example temperature' },
+    },
+    'light.example_bed': {
+      entity_id: 'light.example_bed',
+      state: 'off',
+      attributes: { friendly_name: 'Example bed light' },
+    },
+    'light.example_office': {
+      entity_id: 'light.example_office',
+      state: 'off',
+      attributes: { friendly_name: 'Example office light' },
+    },
+    'light.example_new': {
+      entity_id: 'light.example_new',
+      state: 'off',
+      attributes: { friendly_name: 'Example new light' },
+    },
+    'light.example_hall': {
+      entity_id: 'light.example_hall',
+      state: 'off',
+      attributes: { friendly_name: 'Example hall light' },
+    },
+  },
+};
+
+const threeAreasConfig = {
+  type: 'custom:hestia-community',
+  hestia: {
+    version: 3,
+    rooms: [
+      { id: 'living', label: 'Living Room', entities: ['light.example_lamp'] },
+      { id: 'bedroom', label: 'Bedroom', entities: ['light.example_bed'] },
+      { id: 'office', label: 'Office', entities: ['light.example_office'] },
+    ],
+  },
+};
+
+function groupByLegend(editor, legend) {
+  return fieldsets(editor).find((group) => group.querySelector('legend').textContent === legend);
+}
+
+test('an area whose id differs from the saved room merges by name', () => {
+  const editor = makeEditor(threeAreasConfig, threeAreasHass);
+  assert.deepEqual(legends(editor), ['Living Room', 'Bedroom', 'Office', 'Hall']);
+  const office = groupByLegend(editor, 'Office');
+  const choices = [...office.querySelectorAll('input[type="checkbox"]')];
+  assert.equal(choices.length, 2);
+  assert.equal(choices[0].parentElement.textContent.includes('Example office light'), true);
+  assert.equal(choices[1].parentElement.textContent.includes('Example new light'), true);
+  assert.equal(choices[0].checked, true);
+  assert.equal(choices[1].checked, false);
+});
+
+test('saving keeps the saved selection and can add a newly discovered entity', () => {
+  const editor = makeEditor(threeAreasConfig, threeAreasHass);
+  const office = groupByLegend(editor, 'Office');
+  const choices = [...office.querySelectorAll('input[type="checkbox"]')];
+  choices[1].checked = true;
+  const hall = groupByLegend(editor, 'Hall');
+  hall.querySelector('input[type="checkbox"]').checked = true;
+  const changes = collectChanges(editor);
+  apply(editor);
+
+  const saved = changes[0].config.hestia.rooms;
+  assert.deepEqual(saved.map((room) => room.label), ['Living Room', 'Bedroom', 'Office', 'Hall']);
+  assert.deepEqual(saved[2].entities, ['light.example_office', 'light.example_new']);
+  assert.deepEqual(saved[3].entities, ['light.example_hall']);
+});
