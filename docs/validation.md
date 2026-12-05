@@ -18,6 +18,7 @@ The Community Edition is licensed under MIT. Preserve the copyright and license 
 - Unit tests cover the translation helper: English fallback without a locale or for an unknown language, Greek selection including a regional tag, parameter interpolation, a missing key, and that every key in `en.json` exists in every other translation file.
 - Synthetic-DOM tests cover the editor's first-time setup, reopening a saved configuration, renaming a room, keeping an entity that disappeared, not offering an entity twice, an empty home and an invalid saved configuration; discovery tests cover area precedence, an empty home, an entity disappearing and each entity appearing once.
 - Unit tests cover room summaries: lights that are on, open doors, windows and generic openings, the first temperature and humidity sensor in room order, and rooms without states.
+- Synthetic-DOM tests cover the rail without the dead Auto control: Assist is the only rail action, the rendered rail contains no Auto button and no element emits `hestia-auto`, and the five tabs and their keyboard cycling are unchanged. The `shell.auto` string is removed from both translations.
 - Synthetic-DOM tests cover the room header chips, hidden chips for rooms without data, formatted temperature and humidity values, Greek labels, and in-place updates that keep the same chip and row elements.
 - Synthetic-DOM tests cover the climate panel: formatted current and target temperatures, the HVAC mode, plus and minus calls to `climate.set_temperature`, the step default, minimum and maximum clamping, disabled controls for unavailable entities, hidden controls for missing ones and localized labels.
 - Synthetic-DOM tests cover the first-run onboarding wizard: it appears only when the card has no configuration, shows rooms discovered from areas, asks non-admins to contact an administrator or use the card editor, lets an administrator choose rooms and devices, rename and reorder rooms, refuses to apply when no device is selected, is localized into Greek, is not shown when a saved configuration exists, and recovers when the area and entity registries arrive after an empty first `hass`.
@@ -65,6 +66,8 @@ The version banner and the card-picker entry have not been observed in a live Ho
 Formatted states, state icons and the more-info dialog have not been checked in a live Home Assistant installation.
 
 The quick toggle has not been used against a live Home Assistant instance.
+
+The rail has not been viewed in a live Home Assistant installation since the Auto button was removed.
 
 The Greek translations have not been reviewed by a native speaker.
 

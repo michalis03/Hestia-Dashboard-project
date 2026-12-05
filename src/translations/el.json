@@ -25,7 +25,6 @@
   "shell.tabSystem": "Σύστημα",
   "shell.sections": "Ενότητες",
   "shell.assist": "Βοηθός",
-  "shell.auto": "Αυτόματο",
   "shell.greeting": "Γεια σας, {name}",
   "shell.greetingNoName": "Γεια σας",
   "shell.weather": "Καιρός",

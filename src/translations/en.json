@@ -25,7 +25,6 @@
   "shell.tabSystem": "System",
   "shell.sections": "Sections",
   "shell.assist": "Assist",
-  "shell.auto": "Auto",
   "shell.greeting": "Hello, {name}",
   "shell.greetingNoName": "Hello",
   "shell.weather": "Weather",
