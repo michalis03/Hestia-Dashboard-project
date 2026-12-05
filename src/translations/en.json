@@ -39,6 +39,8 @@
   "home.connectivity": "Not connected: {name}",
   "home.open": "Open: {name}",
   "home.weatherWithTemperature": "{state} · {temperature}",
+  "home.moodsTitle": "Moods",
+  "home.moodConfirm": "Run {name}?",
   "theme.sky": "Follow the sky",
   "theme.device": "Match device",
   "theme.daylight": "Daylight",

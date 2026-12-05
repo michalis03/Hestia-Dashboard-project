@@ -15,6 +15,7 @@ The Community Edition is licensed under MIT. Preserve the copyright and license 
 - Synthetic-DOM tests cover states formatted by `hass.formatEntityState` with a raw-state fallback, `ha-state-icon` updates including missing entities, and `hass-more-info` from a click, Enter and Space.
 - Synthetic-DOM tests cover the quick toggle: only `light`, `switch`, `fan` and `input_boolean` rows get one, it follows state changes in place, unavailable entities are disabled, missing entities are hidden, the accessible label names the entity, and activating it calls `homeassistant.toggle`.
 - Synthetic-DOM tests cover the empty state and its pointer to the editor, the full-name tooltip on truncated rows, Home Assistant theme variables in the card styles, and the one-column-to-multi-column grid rules.
+- Synthetic-DOM tests cover Home tab moods: buttons render from configuration alone in configuration order with their names, icons and colours; a service mood calls its configured service; a script mood calls `script.turn_on` with its entity; a configured confirmation blocks the call until it is accepted and a cancelled confirmation runs nothing; a missing script entity disables the mood, and a service mood whose configured service is absent from `hass.services` is disabled and re-enabled when the service returns; and a configuration without moods renders nothing. Synthetic-DOM editor tests cover restoring a saved mood, adding a script mood with its confirmation, removing every mood (which deletes the field), and dropping an incomplete row instead of invalidating the card.
 - Unit tests cover the translation helper: English fallback without a locale or for an unknown language, Greek selection including a regional tag, parameter interpolation, a missing key, and that every key in `en.json` exists in every other translation file.
 - Synthetic-DOM tests cover the editor's first-time setup, reopening a saved configuration, renaming a room, keeping an entity that disappeared, not offering an entity twice, an empty home and an invalid saved configuration; discovery tests cover area precedence, an empty home, an entity disappearing and each entity appearing once.
 - Unit tests cover room summaries: lights that are on, open doors, windows and generic openings, the first temperature and humidity sensor in room order, and rooms without states.
@@ -67,6 +68,8 @@ Formatted states, state icons and the more-info dialog have not been checked in 
 The quick toggle has not been used against a live Home Assistant instance.
 
 The Greek translations have not been reviewed by a native speaker.
+
+The Home tab mood buttons have not been checked in a live Home Assistant installation or a real browser; their service calls, the browser confirmation prompt and the disabled state have only been exercised in a synthetic DOM.
 
 Light and dark theme appearance, the responsive grid, the empty state and native name tooltips have not been checked in a live Home Assistant installation or a real browser.
 
