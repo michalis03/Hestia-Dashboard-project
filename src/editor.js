@@ -3,6 +3,49 @@ import { discoverRooms } from './discovery.js';
 import { localize } from './localize.js';
 import { onboardingTag } from './onboarding.js';
 import { createPlanEditor } from './plan-editor.js';
+import { themeIds } from './theme.js';
+
+function entityOptions(hass, domains, noneLabel) {
+  const options = [{ value: '', label: noneLabel }];
+  const ids = Object.keys(hass?.states ?? {})
+    .filter((id) => domains.includes(id.split('.')[0]))
+    .sort();
+  for (const id of ids) {
+    const name = hass.states[id]?.attributes?.friendly_name;
+    options.push({ value: id, label: name ? `${name} (${id})` : id });
+  }
+  return options;
+}
+
+function selection(options, current, onChange) {
+  const select = document.createElement('select');
+  for (const option of options) {
+    const node = document.createElement('option');
+    node.value = option.value;
+    node.textContent = option.label;
+    select.append(node);
+  }
+  select.value = current;
+  select.addEventListener('change', () => onChange(select.value));
+  return select;
+}
+
+function textInput(value, onInput) {
+  const input = document.createElement('input');
+  input.type = 'text';
+  input.value = value;
+  input.addEventListener('input', () => onInput(input.value));
+  return input;
+}
+
+function settingsRow(labelText, control) {
+  const row = document.createElement('label');
+  row.className = 'settings-row';
+  const label = document.createElement('span');
+  label.textContent = labelText;
+  row.append(label, control);
+  return row;
+}
 
 function button(label, action) {
   const control = document.createElement('button');
@@ -285,6 +328,9 @@ export class HestiaEditor extends HTMLElement {
     this.#updateMoveButtons(fields);
     this.#drawFloorplan(preview, hint, placeButtons, labels);
     if (!offered.size) this.#status.textContent = localize(this.#hass, 'editor.noDevices');
+    const settingsEditor = this.#settingsEditor(saved ?? {});
+    const moodEditor = this.#moodEditor(saved?.moods ?? []);
+    this.append(settingsEditor.root, moodEditor.root);
     if (saved?.rooms.length) {
       let planEditor;
       planEditor = createPlanEditor({
@@ -312,7 +358,17 @@ export class HestiaEditor extends HTMLElement {
         const rooms = [...fields.querySelectorAll('fieldset')]
           .map((group) => readRoom.get(group)())
           .filter(({ entities }) => entities.length);
-        const hestia = validateConfig({ ...(saved ?? {}), version: 3, rooms });
+        const candidate = { ...(saved ?? {}), version: 3, rooms };
+        const settings = settingsEditor.read();
+        Object.assign(candidate, settings);
+        for (const key of ['weather', 'theme', 'shoppingList', 'mediaPlayer', 'houseEmpty',
+          'announcements', 'watchList', 'presence']) {
+          if (!(key in settings)) delete candidate[key];
+        }
+        const moods = moodEditor.read();
+        if (moods.length) candidate.moods = moods;
+        else delete candidate.moods;
+        const hestia = validateConfig(candidate);
         const imagePath = imageInput.value.trim();
         const areas = [...this.#areas.entries()]
           .filter(([id]) => rooms.some((room) => room.id === id));
@@ -335,6 +391,207 @@ export class HestiaEditor extends HTMLElement {
         this.#status.textContent = error.message;
       }
     }));
+  }
+
+  // Every optional app setting is editable here, not only in the first-run
+  // wizard, so an existing install can change them later.
+  #settingsEditor(saved) {
+    const none = localize(this.#hass, 'onboarding.none');
+    const values = {
+      weather: saved.weather ?? '',
+      theme: saved.theme ?? '',
+      shoppingList: saved.shoppingList ?? '',
+      mediaPlayer: saved.mediaPlayer ?? '',
+      houseEmpty: saved.houseEmpty ?? '',
+      announcementTarget: saved.announcements?.target ?? '',
+      announcementPhrases: (saved.announcements?.phrases ?? []).join('\n'),
+      watchList: (saved.watchList ?? []).join(', '),
+      presencePerson: saved.presence?.person ?? '',
+      presenceUser: saved.presence?.user ?? '',
+    };
+    const themeOptions = [
+      { value: '', label: none },
+      ...themeIds.map((id) => ({ value: id, label: localize(this.#hass, `theme.${id}`) })),
+    ];
+    const phrases = document.createElement('textarea');
+    phrases.rows = 3;
+    phrases.setAttribute('aria-label', localize(this.#hass, 'onboarding.announcementsPhrases'));
+    phrases.value = values.announcementPhrases;
+    phrases.addEventListener('input', () => { values.announcementPhrases = phrases.value; });
+    const groups = [
+      settingsRow(localize(this.#hass, 'onboarding.weather'), selection(
+        entityOptions(this.#hass, ['weather'], none),
+        values.weather,
+        (value) => { values.weather = value; },
+      )),
+      settingsRow(localize(this.#hass, 'onboarding.theme'), selection(
+        themeOptions,
+        values.theme,
+        (value) => { values.theme = value; },
+      )),
+      settingsRow(localize(this.#hass, 'onboarding.shoppingList'), selection(
+        entityOptions(this.#hass, ['todo'], none),
+        values.shoppingList,
+        (value) => { values.shoppingList = value; },
+      )),
+      settingsRow(localize(this.#hass, 'onboarding.mediaPlayer'), selection(
+        entityOptions(this.#hass, ['media_player'], none),
+        values.mediaPlayer,
+        (value) => { values.mediaPlayer = value; },
+      )),
+      settingsRow(localize(this.#hass, 'onboarding.houseEmpty'), selection(
+        entityOptions(this.#hass, ['input_boolean', 'switch', 'binary_sensor'], none),
+        values.houseEmpty,
+        (value) => { values.houseEmpty = value; },
+      )),
+      settingsRow(localize(this.#hass, 'onboarding.announcementsTarget'), textInput(
+        values.announcementTarget,
+        (value) => { values.announcementTarget = value; },
+      )),
+      settingsRow(localize(this.#hass, 'onboarding.announcementsPhrases'), phrases),
+      settingsRow(localize(this.#hass, 'onboarding.watchList'), textInput(
+        values.watchList,
+        (value) => { values.watchList = value; },
+      )),
+      settingsRow(localize(this.#hass, 'onboarding.presencePerson'), selection(
+        entityOptions(this.#hass, ['person'], none),
+        values.presencePerson,
+        (value) => { values.presencePerson = value; },
+      )),
+      settingsRow(localize(this.#hass, 'onboarding.presenceUser'), textInput(
+        values.presenceUser,
+        (value) => { values.presenceUser = value; },
+      )),
+    ];
+    const heading = document.createElement('h4');
+    heading.textContent = localize(this.#hass, 'onboarding.settingsTitle');
+    const body = document.createElement('section');
+    body.className = 'settings';
+    body.append(heading, ...groups);
+    return {
+      root: body,
+      read: () => {
+        const next = {};
+        for (const key of ['weather', 'theme', 'shoppingList', 'mediaPlayer', 'houseEmpty']) {
+          if (values[key]) next[key] = values[key];
+        }
+        const target = values.announcementTarget.trim();
+        const lines = values.announcementPhrases.split('\n')
+          .map((line) => line.trim())
+          .filter(Boolean);
+        if (target) next.announcements = { target, ...(lines.length ? { phrases: lines } : {}) };
+        const watchList = values.watchList.split(',').map((id) => id.trim()).filter(Boolean);
+        if (watchList.length) next.watchList = watchList;
+        if (values.presencePerson && values.presenceUser.trim()) {
+          next.presence = { person: values.presencePerson, user: values.presenceUser.trim() };
+        }
+        return next;
+      },
+    };
+  }
+
+  // Moods are part of the v3 app settings. Rows are edited in place, so adding
+  // or removing one does not discard unapplied room changes.
+  #moodEditor(initial) {
+    const entries = [];
+    const list = document.createElement('div');
+    list.className = 'mood-list';
+    const addRow = (mood) => {
+      entries.push(mood);
+      const name = document.createElement('input');
+      name.type = 'text';
+      name.maxLength = 100;
+      name.value = mood.name;
+      name.setAttribute('aria-label', localize(this.#hass, 'onboarding.moodName'));
+      name.addEventListener('input', () => { mood.name = name.value; });
+
+      const icon = document.createElement('input');
+      icon.type = 'text';
+      icon.value = mood.icon;
+      icon.maxLength = 50;
+      icon.placeholder = 'mdi:star';
+      icon.setAttribute('aria-label', localize(this.#hass, 'onboarding.moodIcon'));
+      icon.addEventListener('input', () => { mood.icon = icon.value; });
+
+      const colour = document.createElement('input');
+      colour.type = 'color';
+      colour.value = mood.colour;
+      colour.setAttribute('aria-label', localize(this.#hass, 'onboarding.moodColour'));
+      colour.addEventListener('input', () => { mood.colour = colour.value; });
+
+      const mode = document.createElement('select');
+      mode.setAttribute('aria-label', localize(this.#hass, 'onboarding.moodValue'));
+      for (const [value, key] of [['service', 'onboarding.moodService'], ['script', 'onboarding.moodScript']]) {
+        const option = document.createElement('option');
+        option.value = value;
+        option.textContent = localize(this.#hass, key);
+        mode.append(option);
+      }
+      mode.value = mood.mode;
+      mode.addEventListener('change', () => { mood.mode = mode.value; });
+
+      const value = document.createElement('input');
+      value.type = 'text';
+      value.value = mood.value;
+      value.setAttribute('aria-label', localize(this.#hass, 'onboarding.moodValue'));
+      value.addEventListener('input', () => { mood.value = value.value; });
+
+      const confirm = document.createElement('input');
+      confirm.type = 'checkbox';
+      confirm.checked = mood.confirm === true;
+      confirm.addEventListener('change', () => { mood.confirm = confirm.checked; });
+      const confirmLabel = document.createElement('label');
+      confirmLabel.append(confirm, document.createTextNode(localize(this.#hass, 'onboarding.moodConfirm')));
+
+      const remove = button(localize(this.#hass, 'onboarding.removeMood'), () => {
+        const index = entries.indexOf(mood);
+        if (index >= 0) entries.splice(index, 1);
+        row.remove();
+      });
+
+      const row = document.createElement('div');
+      row.className = 'mood-row';
+      row.append(name, icon, colour, mode, value, confirmLabel, remove);
+      list.append(row);
+    };
+
+    for (const mood of initial) {
+      addRow({
+        name: mood.name,
+        icon: mood.icon,
+        colour: mood.colour,
+        mode: mood.script ? 'script' : 'service',
+        value: mood.script ?? mood.service ?? '',
+        confirm: mood.confirm === true,
+      });
+    }
+
+    const add = button(localize(this.#hass, 'onboarding.addMood'), () => {
+      addRow({
+        name: '', icon: 'mdi:star', colour: '#a33d12', mode: 'service', value: '', confirm: false,
+      });
+    });
+    const heading = document.createElement('h4');
+    heading.textContent = localize(this.#hass, 'onboarding.moods');
+    const root = document.createElement('section');
+    root.className = 'moods';
+    root.append(heading, list, add);
+
+    return {
+      root,
+      read: () => entries
+        .map((mood) => {
+          const name = mood.name.trim();
+          const value = mood.value.trim();
+          if (!name || !value) return undefined;
+          const next = { name, icon: mood.icon.trim(), colour: mood.colour };
+          if (mood.mode === 'script') next.script = value;
+          else next.service = value;
+          if (mood.confirm) next.confirm = true;
+          return next;
+        })
+        .filter(Boolean),
+    };
   }
 
   #drawFloorplan(preview, hint, placeButtons, labels) {
