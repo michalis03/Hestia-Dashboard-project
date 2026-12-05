@@ -57,6 +57,27 @@ function button(label, action) {
 
 const round = (value) => Math.round(value * 100) / 100;
 
+// Scoped to this editor so the light-DOM stylesheet cannot reach the card.
+const editorStyles = `
+  .hestia-editor .settings-row { display: grid; gap: 4px; }
+  .hestia-editor input[type="text"], .hestia-editor input[type="color"],
+  .hestia-editor select, .hestia-editor textarea {
+    box-sizing: border-box;
+    padding: 4px 6px;
+    color: var(--hestia-text, var(--primary-text-color, #212121));
+    background: var(--hestia-background, var(--card-background-color, #fff));
+    border: 1px solid var(--hestia-border, var(--divider-color, #ddd));
+    border-radius: 6px;
+    font: inherit;
+  }
+  .hestia-editor input[type="checkbox"] { accent-color: var(--hestia-accent, var(--primary-color, #03a9f4)); }
+  .hestia-editor input:focus-visible, .hestia-editor select:focus-visible,
+  .hestia-editor textarea:focus-visible {
+    outline: 2px solid var(--hestia-accent, var(--primary-color, #03a9f4));
+    outline-offset: 2px;
+  }
+`;
+
 export class HestiaEditor extends HTMLElement {
   #config;
   #hass;
@@ -65,6 +86,11 @@ export class HestiaEditor extends HTMLElement {
   #placing;
   #image = '';
   #wizard;
+
+  constructor() {
+    super();
+    this.classList.add('hestia-editor');
+  }
 
   setConfig(config) {
     this.#config = config;
@@ -109,13 +135,15 @@ export class HestiaEditor extends HTMLElement {
       return;
     }
 
+    const style = document.createElement('style');
+    style.textContent = editorStyles;
     const heading = document.createElement('h3');
     heading.textContent = localize(this.#hass, 'editor.title');
     const guidance = document.createElement('p');
     guidance.textContent = localize(this.#hass, 'editor.guidance');
     this.#status = document.createElement('p');
     this.#status.setAttribute('role', 'status');
-    this.append(heading, guidance, this.#status);
+    this.append(style, heading, guidance, this.#status);
     if (!this.#hass) return;
 
     let saved;
