@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-05
+
+### Fixed
+
+- Room labels on the House plan no longer sit under device markers. A label stays inside its room
+  polygon and moves to the nearest position that clears every marker; device coordinates are
+  unchanged.
+- The House plan and the plan editor now scale to the viewport height, so the editor toolbar
+  stays visible instead of being pushed off screen.
+- Existing installations can change every app setting from the card editor, and the README's
+  options table describes the eight themes and the legacy `sun` alias correctly.
+- The card editor no longer lists every room twice: a saved room absorbs its discovered area,
+  and only genuinely new areas are added.
+- The dead Auto rail button is removed until ambient mode arrives (#84); Assist remains the
+  only rail action.
+- The room panel's action buttons and the card editor's inputs are styled with the Hestia theme
+  variables instead of unstyled defaults.
+
 ## [0.4.0] - 2026-12-03
 
 ### Added
