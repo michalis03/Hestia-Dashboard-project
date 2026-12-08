@@ -15,7 +15,16 @@ const { createShell } = await import('../src/shell.js');
 const rooms = [{
   id: 'sample-room',
   label: 'Sample room',
-  entities: ['light.example_lamp', 'sensor.example_temperature'],
+  entities: [
+    'light.example_lamp',
+    'sensor.example_temperature',
+    'sensor.example_battery',
+    'light.example_unavailable',
+    'binary_sensor.example_door',
+    'binary_sensor.example_window',
+    'update.example_core',
+    'binary_sensor.example_connectivity',
+  ],
 }];
 
 const lamp = { entity_id: 'light.example_lamp', state: 'on', attributes: { friendly_name: 'Example lamp' } };
@@ -210,4 +219,117 @@ test('localizes the Home summary and the problem rows into Greek', () => {
 
   const healthy = makeShell({}, hass({ 'light.example_lamp': lamp }, { locale: { language: 'el' } }));
   assert.equal(healthy.root.querySelector('.home-needs-empty').textContent, 'Δεν χρειάζεται τίποτα αυτή τη στιγμή.');
+});
+
+function unavailableEntity(id, name) {
+  return { entity_id: id, state: 'unavailable', attributes: { friendly_name: name } };
+}
+
+test('skips diagnostic and config entities even when a room lists them', () => {
+  const extraRooms = [{
+    id: 'sample-room',
+    label: 'Sample room',
+    entities: ['sensor.example_diagnostic', 'sensor.example_config'],
+  }];
+  const shell = makeShell({ rooms: extraRooms }, hass({
+    'sensor.example_diagnostic': unavailableEntity('sensor.example_diagnostic', 'Example diagnostic'),
+    'sensor.example_config': unavailableEntity('sensor.example_config', 'Example config'),
+  }, {
+    entities: {
+      'sensor.example_diagnostic': { entity_category: 'diagnostic' },
+      'sensor.example_config': { entity_category: 'config' },
+    },
+  }));
+  assert.equal(rows(shell).length, 0);
+  assert.equal(shell.root.querySelector('.home-needs-empty').hidden, false);
+});
+
+test('skips problems on entities outside every room', () => {
+  const extraRooms = [{ id: 'sample-room', label: 'Sample room', entities: ['light.example_lamp'] }];
+  const shell = makeShell({ rooms: extraRooms }, hass({
+    'light.example_lamp': lamp,
+    'light.example_unavailable': unavailable,
+  }));
+  assert.equal(rows(shell).length, 0);
+});
+
+test('groups two problems on one device into one row', () => {
+  const extraRooms = [{
+    id: 'sample-room',
+    label: 'Sample room',
+    entities: ['light.example_unavailable', 'sensor.example_unavailable_two'],
+  }];
+  const shell = makeShell({ rooms: extraRooms }, hass({
+    'light.example_unavailable': unavailable,
+    'sensor.example_unavailable_two': unavailableEntity('sensor.example_unavailable_two', 'Example second'),
+  }, {
+    devices: { device: { name: 'Example device' } },
+    entities: {
+      'light.example_unavailable': { device_id: 'device' },
+      'sensor.example_unavailable_two': { device_id: 'device' },
+    },
+  }));
+  const found = rows(shell);
+  assert.equal(found.length, 1);
+  assert.equal(found[0].textContent, 'Unavailable: Example device');
+});
+
+test('a grouped row lists every problem kind on its device', () => {
+  const extraRooms = [{
+    id: 'sample-room',
+    label: 'Sample room',
+    entities: ['light.example_unavailable', 'sensor.example_battery'],
+  }];
+  const shell = makeShell({ rooms: extraRooms }, hass({
+    'light.example_unavailable': unavailable,
+    'sensor.example_battery': battery,
+  }, {
+    devices: { device: { name_by_user: 'Example device' } },
+    entities: {
+      'light.example_unavailable': { device_id: 'device' },
+      'sensor.example_battery': { device_id: 'device' },
+    },
+  }));
+  const found = rows(shell);
+  assert.equal(found.length, 1);
+  assert.equal(found[0].textContent, 'Example device · Low battery, Unavailable');
+});
+
+function deviceProblems(count, prefix) {
+  const states = {};
+  const entities = {};
+  const devices = {};
+  const roomEntities = [];
+  for (let index = 1; index <= count; index += 1) {
+    const id = `sensor.example_${prefix}_${index}`;
+    states[id] = unavailableEntity(id, `Example ${prefix} ${index}`);
+    entities[id] = { device_id: `device-${prefix}-${index}` };
+    devices[`device-${prefix}-${index}`] = { name: `Example ${prefix} ${index}` };
+    roomEntities.push(id);
+  }
+  return { states, entities, devices, roomEntities };
+}
+
+test('caps the list and counts the hidden rows', () => {
+  const { states, entities, devices, roomEntities } = deviceProblems(8, 'alert');
+  const extraRooms = [{ id: 'sample-room', label: 'Sample room', entities: roomEntities }];
+  const shell = makeShell({ rooms: extraRooms }, hass(states, { devices, entities }));
+  const found = rows(shell);
+  assert.equal(found.length, 5);
+  assert.equal(shell.root.querySelector('.home-needs-more').textContent, '+3 more');
+  assert.equal(shell.root.querySelectorAll('.home-needs-list li').length, 6);
+});
+
+test('a low battery is not pushed out by other device problems', () => {
+  const { states, entities, devices, roomEntities } = deviceProblems(7, 'alert');
+  states['sensor.example_battery'] = battery;
+  entities['sensor.example_battery'] = { device_id: 'device-battery' };
+  devices['device-battery'] = { name: 'Example battery device' };
+  roomEntities.push('sensor.example_battery');
+  const extraRooms = [{ id: 'sample-room', label: 'Sample room', entities: roomEntities }];
+  const shell = makeShell({ rooms: extraRooms }, hass(states, { devices, entities }));
+  const found = rows(shell);
+  assert.equal(found.length, 5);
+  assert.equal(found[0].textContent, 'Low battery: Example battery device');
+  assert.equal(shell.root.querySelector('.home-needs-more').textContent, '+3 more');
 });
