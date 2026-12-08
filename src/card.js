@@ -628,10 +628,6 @@ class HestiaCard extends HTMLElement {
         hestia: this.#hestia ?? {},
         view: this.#view,
         compact: this.#narrowQuery?.matches === true,
-        onAuto: () => this.dispatchEvent(new CustomEvent('hestia-auto', {
-          bubbles: true,
-          composed: true,
-        })),
         onSelect: (view) => { this.#view = view; },
       });
       this.#narrowQuery?.addEventListener?.('change', this.#narrowListener);

@@ -165,11 +165,12 @@ test('dispatches hass-action with the assist action from both assist buttons', (
   assert.deepEqual(actions, [{ action: 'assist' }, { action: 'assist' }]);
 });
 
-test('calls onAuto from the rail', () => {
-  let calls = 0;
-  const shell = mount(createShell({ hass: hass(), onAuto: () => { calls += 1; } }));
-  shell.root.querySelectorAll('.rail-action')[1].click();
-  assert.equal(calls, 1);
+test('renders Assist as the only rail action and no Auto button', () => {
+  const shell = mount(createShell({ hass: hass() }));
+  const actions = [...shell.root.querySelectorAll('.rail-action')];
+  assert.equal(actions.length, 1);
+  assert.equal(actions[0].querySelector('.label').textContent, 'Assist');
+  assert.equal(shell.root.textContent.includes('Auto'), false);
 });
 
 test('toggles the compact layout classes', () => {
@@ -185,7 +186,8 @@ test('localizes the rail, the actions and the placeholders into Greek', () => {
   const shell = mount(createShell({ hass: hass({ locale: { language: 'el' } }) }));
   assert.equal(shell.tabButtons.get('house').querySelector('.label').textContent, 'Σπίτι');
   assert.equal(shell.header.querySelector('.header-action .label').textContent, 'Βοηθός');
-  assert.equal(shell.root.querySelectorAll('.rail-action')[1].querySelector('.label').textContent, 'Αυτόματο');
+  assert.equal(shell.root.querySelectorAll('.rail-action').length, 1);
+  assert.equal(shell.root.querySelectorAll('.rail-action')[0].querySelector('.label').textContent, 'Βοηθός');
   assert.equal(
     shell.panels.get('music').querySelector('.placeholder').textContent,
     'Αυτή η ενότητα έρχεται σύντομα.',
