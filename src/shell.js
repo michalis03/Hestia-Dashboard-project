@@ -4,6 +4,7 @@ import { createAnnouncements } from './announcements.js';
 import { h } from './dom.js';
 import { createHomeSummary } from './home-summary.js';
 import { createMoods } from './moods.js';
+import { createClimateTab } from './climate.js';
 import { localize } from './localize.js';
 import { createPlanView } from './plan.js';
 import { createTodoList } from './todo.js';
@@ -180,6 +181,12 @@ export function createShell({
   panels.get('home').querySelector('.placeholder')?.remove();
   panels.get('home').append(homeSummary.root, homeMoods.root);
 
+  // The Climate tab is built from every climate entity in the home, so it is
+  // always mounted; a home with none shows its empty state.
+  const climateTab = createClimateTab({ hass });
+  panels.get('climate').querySelector('.placeholder')?.remove();
+  panels.get('climate').append(climateTab.root);
+
   // The House tab's plan, when the configuration has one. The card keeps its
   // room overview below it until the room panel item replaces that list.
   const planView = hestia.plan && Array.isArray(hestia.rooms) && hestia.rooms.length
@@ -266,6 +273,7 @@ export function createShell({
     updateLabels(nextHass);
     homeSummary.update(nextHass, now);
     homeMoods.update(nextHass);
+    climateTab.update(nextHass);
     planView?.update(nextHass);
     homeTodo.update(nextHass);
     homeAnnouncements.update(nextHass);
