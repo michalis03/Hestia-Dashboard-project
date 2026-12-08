@@ -17,6 +17,16 @@ const kindKeys = {
   connectivity: 'home.connectivity',
   open: 'home.open',
 };
+const kindLabels = {
+  lowBattery: 'home.kind.lowBattery',
+  unavailable: 'home.kind.unavailable',
+  update: 'home.kind.update',
+  connectivity: 'home.kind.connectivity',
+  open: 'home.kind.open',
+};
+// The list is a summary, not a report: beyond this many grouped rows the rest
+// are counted in one "+N more" line so the section stays readable.
+const maxRows = 5;
 
 const homeStyles = `
   .home-hero { display: grid; gap: 6px; padding: 16px; border: 1px solid var(--hestia-border, var(--divider-color, #ddd)); border-radius: var(--hestia-radius, var(--ha-card-border-radius, 12px)); background: var(--hestia-surface, var(--secondary-background-color, #f5f5f5)); }
@@ -35,6 +45,7 @@ const homeStyles = `
   .home-needs-icon { --mdc-icon-size: 18px; color: var(--hestia-accent, var(--primary-color, #03a9f4)); flex: none; }
   .home-needs-empty { margin: 0; color: var(--hestia-muted, var(--secondary-text-color, #555)); }
   .home-needs-empty[hidden] { display: none; }
+  .home-needs-more { padding: 2px 10px; color: var(--hestia-muted, var(--secondary-text-color, #555)); font-size: 0.85rem; }
 `;
 
 function formattedState(hass, entity) {
@@ -104,25 +115,66 @@ function isVisible(hass, id) {
   return !(entry?.hidden || entry?.hidden_by || entry?.disabled_by);
 }
 
-/** Every problem discovery can find, narrowed by the optional watch list. */
+// Diagnostic and config entities are integration plumbing, and the Home tab
+// speaks about rooms, so an entity outside every configured room is editor
+// material rather than a home alert.
+function isRoomEntity(hestia) {
+  const ids = new Set();
+  for (const room of hestia?.rooms ?? []) {
+    for (const id of room.entities ?? []) ids.add(id);
+  }
+  return ids;
+}
+
+function deviceFor(hass, id) {
+  const deviceId = hass?.entities?.[id]?.device_id;
+  if (!deviceId) return undefined;
+  const device = hass?.devices?.[deviceId];
+  return { id: deviceId, name: device?.name_by_user || device?.name };
+}
+
+/** Grouped problems for the Home tab, narrowed by the watch list and rooms. */
 export function collectProblems(hass, hestia) {
   const watch = Array.isArray(hestia?.watchList) && hestia.watchList.length
     ? new Set(hestia.watchList)
     : undefined;
-  const rows = [];
+  const roomEntities = isRoomEntity(hestia);
+  const groups = new Map();
   for (const [id, entity] of Object.entries(hass?.states ?? {})) {
     if (watch && !watch.has(id)) continue;
     if (!isVisible(hass, id)) continue;
+    if (!roomEntities.has(id)) continue;
+    if (hass?.entities?.[id]?.entity_category) continue;
     const kind = problemKind(id, entity);
     if (!kind) continue;
-    rows.push({
-      id,
-      kind,
-      name: entity.attributes?.friendly_name ?? id,
-    });
+    const device = deviceFor(hass, id);
+    const key = device ? `device:${device.id}` : `entity:${id}`;
+    let group = groups.get(key);
+    if (!group) {
+      group = {
+        id,
+        ids: [],
+        name: device?.name ?? entity.attributes?.friendly_name ?? id,
+        kind,
+        kinds: [],
+        order: kindOrder.indexOf(kind),
+      };
+      groups.set(key, group);
+    }
+    group.ids.push(id);
+    if (!group.kinds.includes(kind)) group.kinds.push(kind);
+    const order = kindOrder.indexOf(kind);
+    if (order < group.order) {
+      group.order = order;
+      group.kind = kind;
+    }
   }
+  for (const group of groups.values()) {
+    group.kinds.sort((left, right) => kindOrder.indexOf(left) - kindOrder.indexOf(right));
+  }
+  const rows = [...groups.values()];
   rows.sort((left, right) => {
-    const byKind = kindOrder.indexOf(left.kind) - kindOrder.indexOf(right.kind);
+    const byKind = left.order - right.order;
     return byKind !== 0 ? byKind : left.name.localeCompare(right.name);
   });
   return rows;
@@ -194,11 +246,19 @@ export function createHomeSummary({ hass, hestia = {} }) {
 
     needs.querySelector('h2').textContent = localize(nextHass, 'home.needsYou');
     list.replaceChildren();
-    const rows = collectProblems(nextHass, hestia);
-    empty.hidden = rows.length > 0;
-    empty.textContent = rows.length ? '' : localize(nextHass, 'home.needsEmpty');
-    list.hidden = rows.length === 0;
-    for (const row of rows) {
+    const problems = collectProblems(nextHass, hestia);
+    const shown = problems.slice(0, maxRows);
+    const hiddenCount = problems.length - shown.length;
+    empty.hidden = problems.length > 0;
+    empty.textContent = problems.length ? '' : localize(nextHass, 'home.needsEmpty');
+    list.hidden = problems.length === 0;
+    for (const row of shown) {
+      const text = row.kinds.length > 1
+        ? localize(nextHass, 'home.needsGrouped', {
+          name: row.name,
+          items: row.kinds.map((kind) => localize(nextHass, kindLabels[kind])).join(', '),
+        })
+        : localize(nextHass, kindKeys[row.kind], { name: row.name });
       const button = h(
         'button',
         {
@@ -214,9 +274,16 @@ export function createHomeSummary({ hass, hestia = {} }) {
           },
         },
         h('ha-icon', { class: 'home-needs-icon', icon: kindIcon(row.kind), 'aria-hidden': 'true' }),
-        h('span', {}, localize(nextHass, kindKeys[row.kind], { name: row.name })),
+        h('span', {}, text),
       );
       list.append(h('li', {}, button));
+    }
+    if (hiddenCount > 0) {
+      list.append(h(
+        'li',
+        { class: 'home-needs-more' },
+        localize(nextHass, 'home.needsMore', { count: hiddenCount }),
+      ));
     }
   }
 
