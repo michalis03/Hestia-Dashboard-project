@@ -45,7 +45,7 @@ test('renders the five rail tabs in order with exactly one active tab', () => {
   assert.equal(shell.panels.get('house').hidden, true);
   // The House tab is the card's own content, so the shell leaves it empty.
   assert.equal(shell.panels.get('house').children.length, 0);
-  assert.equal(shell.panels.get('climate').querySelector('.placeholder').textContent,
+  assert.equal(shell.panels.get('music').querySelector('.placeholder').textContent,
     'This section is coming soon.');
 });
 
