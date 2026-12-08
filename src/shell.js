@@ -181,18 +181,18 @@ export function createShell({
   panels.get('home').querySelector('.placeholder')?.remove();
   panels.get('home').append(homeSummary.root, homeMoods.root);
 
+  // The Climate tab is built from every climate entity in the home, so it is
+  // always mounted; a home with none shows its empty state.
+  const climateTab = createClimateTab({ hass });
+  panels.get('climate').querySelector('.placeholder')?.remove();
+  panels.get('climate').append(climateTab.root);
+
   // The House tab's plan, when the configuration has one. The card keeps its
   // room overview below it until the room panel item replaces that list.
   const planView = hestia.plan && Array.isArray(hestia.rooms) && hestia.rooms.length
     ? createPlanView({ hass, plan: hestia.plan, rooms: hestia.rooms })
     : undefined;
   if (planView) panels.get('house').append(planView.root);
-
-  // The Climate tab is built from every climate entity in the home, so it is
-  // always mounted; a home with none shows its empty state.
-  const climateTab = createClimateTab({ hass });
-  panels.get('climate').querySelector('.placeholder')?.remove();
-  panels.get('climate').append(climateTab.root);
 
   // The shopping list and announcements share the Home tab; they mount below
   // the day summary and the moods, and stay hidden until configured.
