@@ -1,10 +1,10 @@
 // The app shell: rail, header and client-side tabs, shared by the card and its
 // tests. Every node is built with the DOM helper; nothing here parses markup.
 import { createAnnouncements } from './announcements.js';
-import { createClimateTab } from './climate.js';
 import { h } from './dom.js';
 import { createHomeSummary } from './home-summary.js';
 import { createMoods } from './moods.js';
+import { createClimateTab } from './climate.js';
 import { localize } from './localize.js';
 import { createPlanView } from './plan.js';
 import { createTodoList } from './todo.js';
