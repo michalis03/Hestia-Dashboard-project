@@ -1,5 +1,6 @@
 // The app shell: rail, header and client-side tabs, shared by the card and its
 // tests. Every node is built with the DOM helper; nothing here parses markup.
+import { createClimateTab } from './climate.js';
 import { h } from './dom.js';
 import { createHomeSummary } from './home-summary.js';
 import { createMoods } from './moods.js';
@@ -185,6 +186,12 @@ export function createShell({
     : undefined;
   if (planView) panels.get('house').append(planView.root);
 
+  // The Climate tab is built from every climate entity in the home, so it is
+  // always mounted; a home with none shows its empty state.
+  const climateTab = createClimateTab({ hass });
+  panels.get('climate').querySelector('.placeholder')?.remove();
+  panels.get('climate').append(climateTab.root);
+
   const root = h(
     'div',
     { class: 'app' },
@@ -258,6 +265,7 @@ export function createShell({
     updateLabels(nextHass);
     homeSummary.update(nextHass, now);
     homeMoods.update(nextHass);
+    climateTab.update(nextHass);
     planView?.update(nextHass);
     select(current);
   }
