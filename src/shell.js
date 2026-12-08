@@ -1,10 +1,12 @@
 // The app shell: rail, header and client-side tabs, shared by the card and its
 // tests. Every node is built with the DOM helper; nothing here parses markup.
+import { createAnnouncements } from './announcements.js';
 import { h } from './dom.js';
 import { createHomeSummary } from './home-summary.js';
 import { createMoods } from './moods.js';
 import { localize } from './localize.js';
 import { createPlanView } from './plan.js';
+import { createTodoList } from './todo.js';
 
 export const shellTabs = [
   { id: 'home', key: 'shell.tabHome', icon: 'mdi:home-outline' },
@@ -185,6 +187,12 @@ export function createShell({
     : undefined;
   if (planView) panels.get('house').append(planView.root);
 
+  // The shopping list and announcements share the Home tab; they mount below
+  // the day summary and the moods, and stay hidden until configured.
+  const homeTodo = createTodoList({ hass, hestia });
+  const homeAnnouncements = createAnnouncements({ hass, hestia });
+  panels.get('home').append(homeTodo.root, homeAnnouncements.root);
+
   const root = h(
     'div',
     { class: 'app' },
@@ -259,6 +267,8 @@ export function createShell({
     homeSummary.update(nextHass, now);
     homeMoods.update(nextHass);
     planView?.update(nextHass);
+    homeTodo.update(nextHass);
+    homeAnnouncements.update(nextHass);
     select(current);
   }
 
@@ -275,6 +285,9 @@ export function createShell({
     update,
     setCompact,
     openRoom: (id, opener) => planView?.openRoom(id, opener),
+    connect: () => homeTodo.connect(),
+    disconnect: () => homeTodo.disconnect(),
+    destroy: () => homeTodo.destroy(),
   };
   update(hass, new Date());
   setCompact(compact);
