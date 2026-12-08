@@ -58,7 +58,7 @@ function comfortText(hass, entity) {
   return text;
 }
 
-function climateCard(hass, id) {
+function climateCard(id) {
   const name = h('h3', { class: 'climate-name' });
   const state = h('p', { class: 'climate-state' });
   const decrease = h('button', { type: 'button', class: 'climate-step' }, '−');
@@ -147,10 +147,8 @@ export function createClimateTab({ hass } = {}) {
   const empty = h('p', { class: 'climate-empty' });
   const root = h('section', { class: 'climate-tab' }, h('style', { text: climateStyles }), heading, list, empty);
   const cards = new Map();
-  let currentHass = hass;
 
   function update(nextHass) {
-    currentHass = nextHass;
     heading.textContent = localize(nextHass, 'shell.tabClimate');
     const ids = Object.keys(nextHass?.states ?? {})
       .filter((id) => id.split('.')[0] === 'climate')
@@ -164,7 +162,7 @@ export function createClimateTab({ hass } = {}) {
     for (const id of ids) {
       let card = cards.get(id);
       if (!card) {
-        card = climateCard(nextHass, id);
+        card = climateCard(id);
         cards.set(id, card);
         list.append(card.root);
       }
