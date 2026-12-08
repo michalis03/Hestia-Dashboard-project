@@ -177,10 +177,8 @@ export function createShell({
   // configured, is added after it by the card.
   const homeSummary = createHomeSummary({ hass, hestia });
   const homeMoods = createMoods({ hass, hestia });
-  const homeTodo = createTodoList({ hass, hestia });
-  const homeAnnouncements = createAnnouncements({ hass, hestia });
   panels.get('home').querySelector('.placeholder')?.remove();
-  panels.get('home').append(homeSummary.root, homeMoods.root, homeTodo.root, homeAnnouncements.root);
+  panels.get('home').append(homeSummary.root, homeMoods.root);
 
   // The House tab's plan, when the configuration has one. The card keeps its
   // room overview below it until the room panel item replaces that list.
@@ -188,6 +186,12 @@ export function createShell({
     ? createPlanView({ hass, plan: hestia.plan, rooms: hestia.rooms })
     : undefined;
   if (planView) panels.get('house').append(planView.root);
+
+  // The shopping list and announcements share the Home tab; they mount below
+  // the day summary and the moods, and stay hidden until configured.
+  const homeTodo = createTodoList({ hass, hestia });
+  const homeAnnouncements = createAnnouncements({ hass, hestia });
+  panels.get('home').append(homeTodo.root, homeAnnouncements.root);
 
   const root = h(
     'div',
@@ -262,9 +266,9 @@ export function createShell({
     updateLabels(nextHass);
     homeSummary.update(nextHass, now);
     homeMoods.update(nextHass);
+    planView?.update(nextHass);
     homeTodo.update(nextHass);
     homeAnnouncements.update(nextHass);
-    planView?.update(nextHass);
     select(current);
   }
 
