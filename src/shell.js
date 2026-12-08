@@ -3,6 +3,7 @@
 import { createAnnouncements } from './announcements.js';
 import { h } from './dom.js';
 import { createHomeSummary } from './home-summary.js';
+import { createMoods } from './moods.js';
 import { localize } from './localize.js';
 import { createPlanView } from './plan.js';
 import { createTodoList } from './todo.js';
@@ -67,7 +68,6 @@ export function createShell({
   hestia = {},
   view = 'home',
   compact = false,
-  onAuto,
   onSelect,
 } = {}) {
   let current = shellTabs.some((tab) => tab.id === view) ? view : 'home';
@@ -148,17 +148,11 @@ export function createShell({
     h('ha-icon', { icon: 'mdi:microphone', 'aria-hidden': 'true' }),
     h('span', { class: 'label' }),
   );
-  const autoRail = h(
-    'button',
-    { type: 'button', class: 'rail-action', onclick: () => onAuto?.() },
-    h('ha-icon', { icon: 'mdi:auto-mode', 'aria-hidden': 'true' }),
-    h('span', { class: 'label' }),
-  );
   const rail = h(
     'nav',
     { class: 'rail' },
     tablist,
-    h('div', { class: 'rail-actions' }, assistRail, autoRail),
+    h('div', { class: 'rail-actions' }, assistRail),
   );
 
   const panelsHost = h('div', { class: 'panels' });
@@ -182,10 +176,11 @@ export function createShell({
   // The Home tab always has the day summary; the timeline module, when
   // configured, is added after it by the card.
   const homeSummary = createHomeSummary({ hass, hestia });
+  const homeMoods = createMoods({ hass, hestia });
   const homeTodo = createTodoList({ hass, hestia });
   const homeAnnouncements = createAnnouncements({ hass, hestia });
   panels.get('home').querySelector('.placeholder')?.remove();
-  panels.get('home').append(homeSummary.root, homeTodo.root, homeAnnouncements.root);
+  panels.get('home').append(homeSummary.root, homeMoods.root, homeTodo.root, homeAnnouncements.root);
 
   // The House tab's plan, when the configuration has one. The card keeps its
   // room overview below it until the room panel item replaces that list.
@@ -226,8 +221,6 @@ export function createShell({
       button.querySelector('.label').textContent = localize(nextHass, 'shell.assist');
       button.setAttribute('aria-label', localize(nextHass, 'shell.assist'));
     }
-    autoRail.querySelector('.label').textContent = localize(nextHass, 'shell.auto');
-    autoRail.setAttribute('aria-label', localize(nextHass, 'shell.auto'));
     weatherChip.setAttribute('aria-label', localize(nextHass, 'shell.weather'));
     for (const tab of shellTabs) {
       const placeholder = panels.get(tab.id).querySelector('.placeholder');
@@ -268,6 +261,7 @@ export function createShell({
 
     updateLabels(nextHass);
     homeSummary.update(nextHass, now);
+    homeMoods.update(nextHass);
     homeTodo.update(nextHass);
     homeAnnouncements.update(nextHass);
     planView?.update(nextHass);
