@@ -67,6 +67,8 @@
   "music.noTrack": "Δεν αναπαράγεται τίποτα",
   "home.moodsTitle": "Διαθέσεις",
   "home.moodConfirm": "Εκτέλεση {name};",
+  "ambient.label": "Λειτουργία περιβάλλοντος",
+  "ambient.wake": "Αγγίξτε για επιστροφή",
   "theme.sky": "Ακολουθεί τον ήλιο",
   "theme.device": "Ταίριασμα συσκευής",
   "theme.daylight": "Φως ημέρας",
