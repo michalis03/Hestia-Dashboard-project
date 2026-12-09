@@ -63,8 +63,8 @@ function rows(shell, selector) {
   return [...shell.root.querySelectorAll(`${selector} .system-row`)];
 }
 
-function format(value) {
-  return new Date(value).toLocaleString('en', {
+function format(value, locale = 'en') {
+  return new Date(value).toLocaleString(locale, {
     day: 'numeric',
     month: 'numeric',
     hour: '2-digit',
@@ -77,18 +77,22 @@ test('shows the next-run and last-triggered times for a configured automation', 
   const shell = makeShell({ [uiAutomation.entity_id]: uiAutomation }, {
     callApi: (method, path) => {
       calls.push([method, path]);
-      return Promise.resolve({ next_run: '2026-12-09T06:30:00Z' });
+      return Promise.resolve({ next_run: '2099-01-01T06:30:00Z' });
     },
   });
   await flush();
   const [row] = rows(shell, '.system-automations');
   assert.equal(row.querySelector('.system-name').textContent, 'Example morning');
-  assert.equal(row.querySelector('.system-next').textContent, format('2026-12-09T06:30:00Z'));
+  assert.equal(row.querySelector('.system-next').textContent, format('2099-01-01T06:30:00Z'));
   assert.equal(row.querySelector('.system-last').textContent, format(uiAutomation.attributes.last_triggered));
   assert.deepEqual(calls, [['GET', 'config/automation/config/abc123']]);
   assert.equal(
     row.querySelector('.system-next').getAttribute('aria-label'),
-    'Next run',
+    `Next run: ${format('2099-01-01T06:30:00Z')}`,
+  );
+  assert.equal(
+    row.querySelector('.system-last').getAttribute('aria-label'),
+    `Last triggered: ${format(uiAutomation.attributes.last_triggered)}`,
   );
 });
 
@@ -126,18 +130,97 @@ test('an unreadable or rejected config leaves the row renderable', async () => {
   assert.equal(rejectedRow.querySelector('.system-last').textContent, format(uiAutomation.attributes.last_triggered));
 });
 
-test('asks for an automation configuration only once while hass keeps updating', async () => {
+test('does not re-request an automation config while it stays unchanged', async () => {
   const calls = [];
   const shell = makeShell({ [uiAutomation.entity_id]: uiAutomation }, {
     callApi: (...args) => {
       calls.push(args);
-      return Promise.resolve({ next_run: '2026-12-09T06:30:00Z' });
+      return Promise.resolve({ next_run: '2099-01-01T06:30:00Z' });
     },
   });
   await flush();
-  shell.update(hass({ [uiAutomation.entity_id]: uiAutomation }));
+  shell.update(hass({ [uiAutomation.entity_id]: uiAutomation }, { callApi: () => Promise.resolve({ next_run: '2099-01-01T06:30:00Z' }) }));
   await flush();
   assert.equal(calls.length, 1);
+});
+
+test('refreshes the next-run time when the automation triggers', async () => {
+  const calls = [];
+  const shell = makeShell({ [uiAutomation.entity_id]: uiAutomation }, {
+    callApi: (...args) => {
+      calls.push(args);
+      return Promise.resolve({
+        next_run: calls.length === 1 ? '2099-01-01T06:30:00Z' : '2099-01-02T06:30:00Z',
+      });
+    },
+  });
+  await flush();
+  const triggered = {
+    ...uiAutomation,
+    attributes: { ...uiAutomation.attributes, last_triggered: '2026-12-09T07:00:00Z' },
+  };
+  shell.update(hass({ [uiAutomation.entity_id]: triggered }, {
+    callApi: (...args) => {
+      calls.push(args);
+      return Promise.resolve({ next_run: '2099-01-02T06:30:00Z' });
+    },
+  }));
+  await flush();
+  assert.equal(calls.length, 2);
+  assert.equal(
+    shell.root.querySelector('.system-next').textContent,
+    format('2099-01-02T06:30:00Z'),
+  );
+});
+
+test('refreshes a cached next run once it has passed', async () => {
+  const calls = [];
+  const shell = makeShell({ [uiAutomation.entity_id]: uiAutomation }, {
+    callApi: (...args) => {
+      calls.push(args);
+      return Promise.resolve({
+        next_run: calls.length === 1 ? '2000-01-01T00:00:00Z' : '2099-01-03T06:30:00Z',
+      });
+    },
+  });
+  await flush();
+  shell.update(hass({ [uiAutomation.entity_id]: uiAutomation }, {
+    callApi: (...args) => {
+      calls.push(args);
+      return Promise.resolve({ next_run: '2099-01-03T06:30:00Z' });
+    },
+  }));
+  await flush();
+  assert.equal(calls.length, 2);
+  assert.equal(
+    shell.root.querySelector('.system-next').textContent,
+    format('2099-01-03T06:30:00Z'),
+  );
+});
+
+test('retries the automation config after a rejection', async () => {
+  const calls = [];
+  const shell = makeShell({ [uiAutomation.entity_id]: uiAutomation }, {
+    callApi: (...args) => {
+      calls.push(args);
+      return calls.length === 1
+        ? Promise.reject(new Error('config unavailable'))
+        : Promise.resolve({ next_run: '2099-01-04T06:30:00Z' });
+    },
+  });
+  await flush();
+  shell.update(hass({ [uiAutomation.entity_id]: uiAutomation }, {
+    callApi: (...args) => {
+      calls.push(args);
+      return Promise.resolve({ next_run: '2099-01-04T06:30:00Z' });
+    },
+  }));
+  await flush();
+  assert.equal(calls.length, 2);
+  assert.equal(
+    shell.root.querySelector('.system-next').textContent,
+    format('2099-01-04T06:30:00Z'),
+  );
 });
 
 test('update entities render whenever they exist', () => {
@@ -169,11 +252,15 @@ test('backup and network sections appear only when their entities exist', () => 
 
 test('a home with no automations shows the empty message instead of a list', () => {
   const shell = makeShell({});
+  document.body.append(shell.root);
   const section = shell.root.querySelector('.system-automations');
   assert.equal(rows(shell, '.system-automations').length, 0);
   assert.equal(section.querySelector('.system-list').hidden, true);
   assert.equal(section.querySelector('.system-empty').textContent, 'No automations were found.');
-  assert.equal(shell.root.querySelector('.system-updates').hidden, true);
+  const updates = shell.root.querySelector('.system-updates');
+  assert.equal(updates.hidden, true);
+  assert.equal(window.getComputedStyle(section.querySelector('.system-list')).display, 'none');
+  assert.equal(window.getComputedStyle(updates).display, 'none');
 });
 
 test('renders no explanation text in an automation row', () => {
@@ -190,7 +277,7 @@ test('renders no explanation text in an automation row', () => {
 test('localizes the System tab into Greek', async () => {
   const shell = makeShell({ [uiAutomation.entity_id]: uiAutomation }, {
     locale: { language: 'el' },
-    callApi: () => Promise.resolve({ next_run: '2026-12-09T06:30:00Z' }),
+    callApi: () => Promise.resolve({ next_run: '2099-01-01T06:30:00Z' }),
   });
   await flush();
   const panel = shell.root.querySelector('#hestia-panel-system .system-tab');
@@ -199,6 +286,6 @@ test('localizes the System tab into Greek', async () => {
   assert.equal(panel.querySelector('.system-updates h3').textContent, 'Ενημερώσεις');
   assert.equal(
     panel.querySelector('.system-next').getAttribute('aria-label'),
-    'Επόμενη εκτέλεση',
+    `Επόμενη εκτέλεση: ${format('2099-01-01T06:30:00Z', 'el')}`,
   );
 });
