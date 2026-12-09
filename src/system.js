@@ -10,7 +10,7 @@ const systemStyles = `
   .system-section h3 { margin: 0; font-size: 1rem; }
   .system-list { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
   .system-empty { margin: 0; color: var(--hestia-muted, var(--secondary-text-color, #555)); }
-  .system-empty[hidden] { display: none; }
+  .system-empty[hidden], .system-section[hidden], .system-list[hidden] { display: none; }
   .system-row { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; padding: 8px 10px; border: 1px solid var(--hestia-border, var(--divider-color, #ddd)); border-radius: 8px; background: var(--hestia-background, var(--card-background-color, #fff)); color: var(--hestia-text, var(--primary-text-color, #212121)); }
   .system-name { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
   .system-times { color: var(--hestia-muted, var(--secondary-text-color, #555)); font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -91,25 +91,58 @@ export function createSystemTab({ hass } = {}) {
     return { row, name, next, last };
   }
 
+  function isPast(value) {
+    if (!value) return false;
+    const date = new Date(value);
+    return !Number.isNaN(date.getTime()) && date.getTime() <= Date.now();
+  }
+
+  // A cached next-run is only trusted until the automation triggers, the
+  // cached time passes, or a request is rejected. Then the config is read
+  // again; `pending` keeps repeated `hass` updates from queueing requests.
+  function needsNextRun(automationId, entity) {
+    const entry = nextRuns.get(automationId);
+    if (!entry) return true;
+    if (entry.rejected) return true;
+    if (entry.lastTriggered !== entity.attributes?.last_triggered) return true;
+    return isPast(entry.value);
+  }
+
+  function refreshNextRunText(id, automationId) {
+    const node = rowNodes.get(id);
+    if (!node) return;
+    const text = formatTime(currentHass, nextRuns.get(automationId)?.value);
+    node.next.textContent = text;
+    node.next.setAttribute(
+      'aria-label',
+      localize(currentHass, 'system.timeWithLabel', {
+        label: localize(currentHass, 'system.nextRun'),
+        time: text,
+      }),
+    );
+  }
+
   function requestNextRun(id, entity) {
     const automationId = entity?.attributes?.id;
-    if (!automationId || nextRuns.has(automationId) || pending.has(automationId)) return;
+    if (!automationId || pending.has(automationId)) return;
+    if (!needsNextRun(automationId, entity)) return;
     if (typeof currentHass?.callApi !== 'function') return;
+    const lastTriggered = entity.attributes?.last_triggered;
     pending.add(automationId);
     currentHass.callApi('GET', `config/automation/config/${encodeURIComponent(automationId)}`)
       .then((config) => {
-        nextRuns.set(automationId, config?.next_run ?? null);
+        nextRuns.set(automationId, {
+          value: config?.next_run ?? null,
+          lastTriggered,
+          rejected: false,
+        });
       })
       .catch(() => {
-        nextRuns.set(automationId, null);
+        nextRuns.set(automationId, { value: null, lastTriggered, rejected: true });
       })
       .finally(() => {
         pending.delete(automationId);
-        const node = rowNodes.get(id);
-        if (node) {
-          node.next.textContent = formatTime(currentHass, nextRuns.get(automationId));
-          node.next.setAttribute('aria-label', localize(currentHass, 'system.nextRun'));
-        }
+        refreshNextRunText(id, automationId);
       });
   }
 
@@ -177,10 +210,16 @@ export function createSystemTab({ hass } = {}) {
       }
       node.name.textContent = entityName(entity, id);
       node.name.title = entityName(entity, id);
-      node.next.textContent = formatTime(nextHass, nextRuns.get(entity.attributes?.id));
-      node.next.setAttribute('aria-label', localize(nextHass, 'system.nextRun'));
-      node.last.textContent = formatTime(nextHass, entity.attributes?.last_triggered);
-      node.last.setAttribute('aria-label', localize(nextHass, 'system.lastTriggered'));
+      refreshNextRunText(id, entity.attributes?.id);
+      const lastText = formatTime(nextHass, entity.attributes?.last_triggered);
+      node.last.textContent = lastText;
+      node.last.setAttribute(
+        'aria-label',
+        localize(nextHass, 'system.timeWithLabel', {
+          label: localize(nextHass, 'system.lastTriggered'),
+          time: lastText,
+        }),
+      );
       requestNextRun(id, entity);
     }
     for (const [id, node] of rowNodes) {
