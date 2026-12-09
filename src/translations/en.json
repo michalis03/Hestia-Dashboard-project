@@ -63,6 +63,7 @@
   "system.networkTitle": "Network",
   "system.nextRun": "Next run",
   "system.lastTriggered": "Last triggered",
+  "system.timeWithLabel": "{label}: {time}",
   "system.noAutomations": "No automations were found.",
   "home.moodsTitle": "Moods",
   "home.moodConfirm": "Run {name}?",
