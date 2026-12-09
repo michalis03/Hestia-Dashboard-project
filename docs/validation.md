@@ -55,6 +55,7 @@ The Community Edition is licensed under MIT. Preserve the copyright and license 
 - The v0.4.0 app shell, eight themes, House tab plan and generated layout, plan editor and room panel are covered by the synthetic-DOM tests above. They are test-verified only; none has been exercised in a live Home Assistant installation.
 - Synthetic-DOM tests cover the Home tab summary: the hero shows the greeting from the Home Assistant user (or a mapped person), the date, the weather state with its temperature and the inside temperature, and hides the chips when those entities are absent; the "Needs you" list shows only discovered problems — low batteries, unavailable entities, pending updates, connectivity and open doors or windows — skips registry-hidden entities, produces exactly one row per problem with its entity name, shows a single empty state for a healthy home, is narrowed by the configured watch list, drops a row when its condition clears, and opens more-info for the row's entity; it is localized into Greek.
 - Synthetic-DOM tests cover the House plan height rule: the plan sets `--hestia-plan-max` from `100vh`, the SVG uses it as both `max-height` and the `min(100%, …)` width so it scales down without cropping and stays square, and the viewbox stays `0 0 100 100`. The plan editor sets its own viewport-derived cap, keeps the toolbar sticky at the top and caps the canvas with the same scale-down rule.
+- Synthetic-DOM tests cover the Music tab: the now-playing block renders title, artist and album from a synthetic state; previous, play/pause and next call `media_player.media_previous_track`, `media_play_pause` and `media_next_track`; the volume control respects the entity's reported limits and never exceeds 0–1; the source selector appears only with `source_list` and calls `select_source`; no player configured or an unavailable player shows the corresponding empty state without throwing; no artwork URL means no image node, and artwork that appears later adds one; the volume row hides when the entity does not report a level; and the tab is localized into Greek.
 
 ## Pending
 
@@ -91,6 +92,8 @@ The room summary chips have not been checked in a live Home Assistant installati
 The climate panel has not been checked in a live Home Assistant installation.
 
 The Climate tab has not been checked in a live Home Assistant installation or a real browser; its cards, mode selector and comfort advice have only been exercised in a synthetic DOM.
+
+The Music tab has not been checked in a live Home Assistant installation or a real browser; its transport, volume, source selection and artwork have only been exercised in a synthetic DOM.
 
 The card editor's app-settings section has only been exercised in a synthetic DOM; its selects, text fields, mood rows and clearing behaviour have not been tried in a live Home Assistant editor.
 
