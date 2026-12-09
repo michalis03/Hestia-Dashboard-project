@@ -63,6 +63,7 @@
   "system.networkTitle": "Δίκτυο",
   "system.nextRun": "Επόμενη εκτέλεση",
   "system.lastTriggered": "Τελευταία ενεργοποίηση",
+  "system.timeWithLabel": "{label}: {time}",
   "system.noAutomations": "Δεν βρέθηκαν αυτοματισμοί.",
   "home.moodsTitle": "Διαθέσεις",
   "home.moodConfirm": "Εκτέλεση {name};",
