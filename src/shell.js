@@ -7,6 +7,7 @@ import { createMoods } from './moods.js';
 import { createClimateTab } from './climate.js';
 import { localize } from './localize.js';
 import { createPlanView } from './plan.js';
+import { createSystemTab } from './system.js';
 import { createTodoList } from './todo.js';
 
 export const shellTabs = [
@@ -187,6 +188,12 @@ export function createShell({
   panels.get('climate').querySelector('.placeholder')?.remove();
   panels.get('climate').append(climateTab.root);
 
+  // The System tab always shows automations and updates; its backup and
+  // network sections appear only when matching entities are discovered.
+  const systemTab = createSystemTab({ hass });
+  panels.get('system').querySelector('.placeholder')?.remove();
+  panels.get('system').append(systemTab.root);
+
   // The House tab's plan, when the configuration has one. The card keeps its
   // room overview below it until the room panel item replaces that list.
   const planView = hestia.plan && Array.isArray(hestia.rooms) && hestia.rooms.length
@@ -274,6 +281,7 @@ export function createShell({
     homeSummary.update(nextHass, now);
     homeMoods.update(nextHass);
     climateTab.update(nextHass);
+    systemTab.update(nextHass);
     planView?.update(nextHass);
     homeTodo.update(nextHass);
     homeAnnouncements.update(nextHass);
