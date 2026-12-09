@@ -3,6 +3,10 @@
 import { h } from './dom.js';
 import { localize } from './localize.js';
 
+// A rejected or elapsed read is not retried on every state update; the config
+// endpoint is admin-only and a failing read should not become a request loop.
+const retryInterval = 60_000;
+
 const systemStyles = `
   .system-tab { display: grid; gap: 12px; }
   .system-tab h2 { margin: 0; }
@@ -93,19 +97,23 @@ export function createSystemTab({ hass } = {}) {
 
   function isPast(value) {
     if (!value) return false;
-    const date = new Date(value);
+    // `formatTime` treats numbers as Unix seconds; mirror that here so a
+    // seconds-based `next_run` is not mistaken for a 1970 timestamp.
+    const date = new Date(typeof value === 'number' ? value * 1000 : value);
     return !Number.isNaN(date.getTime()) && date.getTime() <= Date.now();
   }
 
   // A cached next-run is only trusted until the automation triggers, the
   // cached time passes, or a request is rejected. Then the config is read
   // again; `pending` keeps repeated `hass` updates from queueing requests.
-  function needsNextRun(automationId, entity) {
+  function needsNextRun(automationId, entity, now) {
     const entry = nextRuns.get(automationId);
     if (!entry) return true;
-    if (entry.rejected) return true;
     if (entry.lastTriggered !== entity.attributes?.last_triggered) return true;
-    return isPast(entry.value);
+    if (entry.rejected || isPast(entry.value)) {
+      return now - (entry.checkedAt ?? 0) >= retryInterval;
+    }
+    return false;
   }
 
   function refreshNextRunText(id, automationId) {
@@ -125,7 +133,10 @@ export function createSystemTab({ hass } = {}) {
   function requestNextRun(id, entity) {
     const automationId = entity?.attributes?.id;
     if (!automationId || pending.has(automationId)) return;
-    if (!needsNextRun(automationId, entity)) return;
+    // The automation config endpoint is admin-only; without an administrator
+    // the row keeps its honest dash instead of repeating a 401.
+    if (currentHass?.user?.is_admin === false) return;
+    if (!needsNextRun(automationId, entity, Date.now())) return;
     if (typeof currentHass?.callApi !== 'function') return;
     const lastTriggered = entity.attributes?.last_triggered;
     pending.add(automationId);
@@ -135,10 +146,16 @@ export function createSystemTab({ hass } = {}) {
           value: config?.next_run ?? null,
           lastTriggered,
           rejected: false,
+          checkedAt: Date.now(),
         });
       })
       .catch(() => {
-        nextRuns.set(automationId, { value: null, lastTriggered, rejected: true });
+        nextRuns.set(automationId, {
+          value: null,
+          lastTriggered,
+          rejected: true,
+          checkedAt: Date.now(),
+        });
       })
       .finally(() => {
         pending.delete(automationId);
