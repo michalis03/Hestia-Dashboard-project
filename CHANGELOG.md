@@ -7,6 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-08
+
+### Added
+
+- The Home tab: today's timeline for the configured entities, a hero block with the greeting,
+  date, weather and inside temperature, the "Needs you" list of discovered problems, moods
+  configured with a service or a script and an optional confirmation, an optional shopping list
+  built on a `todo` entity, and announcement buttons built from configured phrases.
+- The Climate tab: one card per climate entity with its current and target temperature and HVAC
+  mode, plus and minus controls that respect the entity's step and limits, a mode selector built
+  from the entity's own `hvac_modes`, and a plain comfort line computed from the current
+  temperature and humidity.
+
+### Changed
+
+- The Home and Climate rail tabs now show real content; the Music and System tabs remain
+  placeholders.
+- The "Needs you" list ignores diagnostic and config entities and anything outside a Hestia
+  room, groups problems by device and caps the list at five rows with an exact "+N more" line.
+
 ## [0.4.2] - 2026-12-08
 
 ### Fixed
