@@ -48,11 +48,11 @@ function insideTemperature(hass, rooms) {
   return undefined;
 }
 
-function clockTime(now, language) {
+export function clockTime(now, language) {
   return now.toLocaleTimeString(language ?? undefined, { hour: '2-digit', minute: '2-digit' });
 }
 
-function clockDate(now, language) {
+export function clockDate(now, language) {
   return now.toLocaleDateString(language ?? undefined, {
     weekday: 'long',
     day: 'numeric',
