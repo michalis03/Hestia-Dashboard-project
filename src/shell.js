@@ -6,9 +6,10 @@ import { createHomeSummary } from './home-summary.js';
 import { createMoods } from './moods.js';
 import { createClimateTab } from './climate.js';
 import { localize } from './localize.js';
+import { createMusicTab } from './music.js';
 import { createPlanView } from './plan.js';
-import { createSystemTab } from './system.js';
 import { createTodoList } from './todo.js';
+import { createSystemTab } from './system.js';
 
 export const shellTabs = [
   { id: 'home', key: 'shell.tabHome', icon: 'mdi:home-outline' },
@@ -188,11 +189,11 @@ export function createShell({
   panels.get('climate').querySelector('.placeholder')?.remove();
   panels.get('climate').append(climateTab.root);
 
-  // The System tab always shows automations and updates; its backup and
-  // network sections appear only when matching entities are discovered.
-  const systemTab = createSystemTab({ hass });
-  panels.get('system').querySelector('.placeholder')?.remove();
-  panels.get('system').append(systemTab.root);
+  // The Music tab controls the one player chosen in the configuration; without
+  // one it explains that nothing is set up.
+  const musicTab = createMusicTab({ hass, hestia });
+  panels.get('music').querySelector('.placeholder')?.remove();
+  panels.get('music').append(musicTab.root);
 
   // The House tab's plan, when the configuration has one. The card keeps its
   // room overview below it until the room panel item replaces that list.
@@ -206,6 +207,12 @@ export function createShell({
   const homeTodo = createTodoList({ hass, hestia });
   const homeAnnouncements = createAnnouncements({ hass, hestia });
   panels.get('home').append(homeTodo.root, homeAnnouncements.root);
+
+  // The System tab always shows automations and updates; its backup and
+  // network sections appear only when matching entities are discovered.
+  const systemTab = createSystemTab({ hass });
+  panels.get('system').querySelector('.placeholder')?.remove();
+  panels.get('system').append(systemTab.root);
 
   const root = h(
     'div',
@@ -281,10 +288,11 @@ export function createShell({
     homeSummary.update(nextHass, now);
     homeMoods.update(nextHass);
     climateTab.update(nextHass);
-    systemTab.update(nextHass);
+    musicTab.update(nextHass);
     planView?.update(nextHass);
     homeTodo.update(nextHass);
     homeAnnouncements.update(nextHass);
+    systemTab.update(nextHass);
     select(current);
   }
 
