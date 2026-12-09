@@ -35,6 +35,7 @@ const appFields = [
   'houseEmpty',
   'presence',
   'plan',
+  'ambient',
 ];
 const versionThreeFields = ['version', 'rooms', ...appFields];
 const versionMessage = 'Expected a Hestia configuration with version 1, 2 or 3 and a rooms list.';
@@ -176,6 +177,21 @@ function validateWatchList(value) {
   }
 }
 
+function validateAmbient(value) {
+  const ambientFields = ['mode', 'idleSeconds'];
+  if (value === null || typeof value !== 'object' || Array.isArray(value)
+    || !Object.keys(value).every((key) => ambientFields.includes(key))) {
+    throw new Error('`ambient` may only contain `mode` and `idleSeconds`.');
+  }
+  if (Object.hasOwn(value, 'mode') && !['auto', 'on', 'off'].includes(value.mode)) {
+    throw new Error('An ambient mode must be `auto`, `on` or `off`.');
+  }
+  if (Object.hasOwn(value, 'idleSeconds')
+    && (!Number.isInteger(value.idleSeconds) || value.idleSeconds < 5 || value.idleSeconds > 3600)) {
+    throw new Error('`ambient.idleSeconds` must be a whole number from 5 to 3600.');
+  }
+}
+
 function validatePresence(value) {
   if (!exactFields(value, ['person', 'user'])) {
     throw new Error('`presence` needs a person entity and a user.');
@@ -250,6 +266,7 @@ function validateAppFields(value, roomIds) {
   if (Object.hasOwn(value, 'watchList')) validateWatchList(value.watchList);
   if (Object.hasOwn(value, 'presence')) validatePresence(value.presence);
   if (Object.hasOwn(value, 'plan')) validatePlan(value.plan, roomIds);
+  if (Object.hasOwn(value, 'ambient')) validateAmbient(value.ambient);
 }
 
 // Browsers and Home Assistant resolve /local/ URLs after percent-decoding, so a
