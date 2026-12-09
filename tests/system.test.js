@@ -63,6 +63,16 @@ function rows(shell, selector) {
   return [...shell.root.querySelectorAll(`${selector} .system-row`)];
 }
 
+function after(ms, action) {
+  const realNow = Date.now;
+  Date.now = () => realNow() + ms;
+  try {
+    action();
+  } finally {
+    Date.now = realNow;
+  }
+}
+
 function format(value, locale = 'en') {
   return new Date(value).toLocaleString(locale, {
     day: 'numeric',
@@ -184,12 +194,12 @@ test('refreshes a cached next run once it has passed', async () => {
     },
   });
   await flush();
-  shell.update(hass({ [uiAutomation.entity_id]: uiAutomation }, {
+  after(61_000, () => shell.update(hass({ [uiAutomation.entity_id]: uiAutomation }, {
     callApi: (...args) => {
       calls.push(args);
       return Promise.resolve({ next_run: '2099-01-03T06:30:00Z' });
     },
-  }));
+  })));
   await flush();
   assert.equal(calls.length, 2);
   assert.equal(
@@ -209,18 +219,76 @@ test('retries the automation config after a rejection', async () => {
     },
   });
   await flush();
-  shell.update(hass({ [uiAutomation.entity_id]: uiAutomation }, {
+  after(61_000, () => shell.update(hass({ [uiAutomation.entity_id]: uiAutomation }, {
     callApi: (...args) => {
       calls.push(args);
       return Promise.resolve({ next_run: '2099-01-04T06:30:00Z' });
     },
-  }));
+  })));
   await flush();
   assert.equal(calls.length, 2);
   assert.equal(
     shell.root.querySelector('.system-next').textContent,
     format('2099-01-04T06:30:00Z'),
   );
+});
+
+test('does not repeat a rejected read on immediate updates', async () => {
+  const calls = [];
+  const shell = makeShell({ [uiAutomation.entity_id]: uiAutomation }, {
+    callApi: (...args) => {
+      calls.push(args);
+      return Promise.reject(new Error('config unavailable'));
+    },
+  });
+  await flush();
+  shell.update(hass({ [uiAutomation.entity_id]: uiAutomation }, {
+    callApi: (...args) => {
+      calls.push(args);
+      return Promise.reject(new Error('config unavailable'));
+    },
+  }));
+  shell.update(hass({ [uiAutomation.entity_id]: uiAutomation }, {
+    callApi: (...args) => {
+      calls.push(args);
+      return Promise.reject(new Error('config unavailable'));
+    },
+  }));
+  await flush();
+  assert.equal(calls.length, 1);
+});
+
+test('reads a seconds-based next run as seconds, not milliseconds', async () => {
+  const calls = [];
+  const shell = makeShell({ [uiAutomation.entity_id]: uiAutomation }, {
+    callApi: (...args) => {
+      calls.push(args);
+      return Promise.resolve({ next_run: 4102444800 });
+    },
+  });
+  await flush();
+  after(61_000, () => shell.update(hass({ [uiAutomation.entity_id]: uiAutomation }, {
+    callApi: (...args) => {
+      calls.push(args);
+      return Promise.resolve({ next_run: 4102444800 });
+    },
+  })));
+  await flush();
+  assert.equal(calls.length, 1);
+});
+
+test('does not request automation configs for a non-admin user', async () => {
+  const calls = [];
+  const shell = makeShell({ [uiAutomation.entity_id]: uiAutomation }, {
+    user: { name: 'Sample user', is_admin: false },
+    callApi: (...args) => {
+      calls.push(args);
+      return Promise.resolve({ next_run: '2099-01-05T06:30:00Z' });
+    },
+  });
+  await flush();
+  assert.equal(calls.length, 0);
+  assert.equal(shell.root.querySelector('.system-next').textContent, '—');
 });
 
 test('update entities render whenever they exist', () => {
