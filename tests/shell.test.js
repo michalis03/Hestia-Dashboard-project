@@ -45,10 +45,10 @@ test('renders the five rail tabs in order with exactly one active tab', () => {
   assert.equal(shell.panels.get('house').hidden, true);
   // The House tab is the card's own content, so the shell leaves it empty.
   assert.equal(shell.panels.get('house').children.length, 0);
-  assert.equal(shell.panels.get('music').querySelector('.placeholder').textContent,
+  assert.equal(shell.panels.get('music').querySelector('.placeholder'), null);
+  assert.ok(shell.panels.get('music').querySelector('.music-tab'));
+  assert.equal(shell.panels.get('system').querySelector('.placeholder').textContent,
     'This section is coming soon.');
-  assert.equal(shell.panels.get('system').querySelector('.placeholder'), null);
-  assert.ok(shell.panels.get('system').querySelector('.system-tab'));
 });
 
 test('switches tabs on click and moves the active marker', () => {
@@ -172,10 +172,7 @@ test('renders Assist as the only rail action and no Auto button', () => {
   const actions = [...shell.root.querySelectorAll('.rail-action')];
   assert.equal(actions.length, 1);
   assert.equal(actions[0].querySelector('.label').textContent, 'Assist');
-  assert.equal(
-    actions.some((action) => action.querySelector('.label').textContent === 'Auto'),
-    false,
-  );
+  assert.equal(shell.root.textContent.includes('Auto'), false);
 });
 
 test('toggles the compact layout classes', () => {
@@ -194,7 +191,7 @@ test('localizes the rail, the actions and the placeholders into Greek', () => {
   assert.equal(shell.root.querySelectorAll('.rail-action').length, 1);
   assert.equal(shell.root.querySelectorAll('.rail-action')[0].querySelector('.label').textContent, 'Βοηθός');
   assert.equal(
-    shell.panels.get('music').querySelector('.placeholder').textContent,
+    shell.panels.get('system').querySelector('.placeholder').textContent,
     'Αυτή η ενότητα έρχεται σύντομα.',
   );
 });
