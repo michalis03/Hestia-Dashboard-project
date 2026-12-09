@@ -67,6 +67,8 @@
   "music.noTrack": "Nothing playing",
   "home.moodsTitle": "Moods",
   "home.moodConfirm": "Run {name}?",
+  "ambient.label": "Ambient mode",
+  "ambient.wake": "Touch to wake",
   "theme.sky": "Follow the sky",
   "theme.device": "Match device",
   "theme.daylight": "Daylight",
