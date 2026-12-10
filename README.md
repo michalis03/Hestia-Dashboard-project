@@ -2,7 +2,7 @@
 
 Hestia is a Home Assistant dashboard app in a single card: the day at a glance, the house as a drawn plan, the climate, the music and the system, all in one card on an ordinary Lovelace dashboard.
 
-It is one custom card, `custom:hestia-community`, added to a panel view and given the whole screen. It has no runtime dependencies, makes no external requests unless you turn on web fonts, and stores everything in your own dashboard configuration.
+It is one custom card, `custom:hestia-community`, added to a panel view and given the whole screen. It has no runtime dependencies and stores everything in your own dashboard configuration.
 
 <!-- ha-marketplace:exclude-start -->
 [![Open your Home Assistant instance and open a repository in the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=michalis03&repository=Hestia-Dashboard-project&category=plugin)
@@ -20,9 +20,9 @@ Hestia turns a Home Assistant dashboard into an app: a rail on the left, a heade
 
 **The rail** carries Home, House, Climate, Music and System, plus a button for Assist. It folds into a compact bar on a phone. Keyboard users can move between tabs with the arrow keys, Home and End.
 
-**The header** shows the time, the weather and the inside temperature, and a button that opens Assist. On the Home tab the greeting and date belong to the Home hero instead, so each appears once.
+**The header** shows the time, the weather and the inside temperature, and a button that opens Assist.
 
-**Home** is today: a hero with your greeting, the date and the weather, a "Needs you" list built from what your home reports — low batteries, unavailable devices, open doors, pending updates and lost connections, grouped by device — moods you have chosen yourself, your shopping list, and optional spoken announcements. An optional timeline shows today's logbook events.
+**Home** is today: a hero with your greeting, the date and the weather, a "Needs you" list built from what your home reports — low batteries, unavailable devices, open doors, pending updates and lost connections, grouped by device and limited to entities that are in a configured room — moods you have chosen yourself, your shopping list, and optional spoken announcements. An optional timeline shows today's logbook events.
 
 **House** is the drawn plan: walls, room names, the temperature and humidity in each room, and a marker for every device. Tap a light to switch it; hold it for brightness and colour; tap a room to open it. A status strip summarises the house. If you have not drawn a plan yet, Hestia generates a simple grid from your rooms so it works out of the box, and the plan editor lets you draw rooms and walls, place devices, doors and fixtures, and undo while you work. The room panel lists a room's lights, climate, temperature, humidity, motion and door entities.
 
@@ -103,13 +103,13 @@ Every app field below is optional. When a field is absent, its feature is off: t
 | `version` | number | — (required) | Schema version. Accepts `1`, `2` or `3`. Versions 1 and 2 are migrated to version 3 in memory. |
 | `rooms` | array | — (required) | The rooms to show. May be an empty list. |
 | `theme` | string | `daylight` | One of `sky`, `device`, `daylight`, `dusk`, `midnight`, `aegean`, `olive` or `graphite`. `sky` follows the sun, `device` follows the browser's light or dark preference, and the rest are fixed palettes. |
-| `webFonts` | boolean | `false` | Load the optional Fraunces and Figtree web fonts from Google Fonts. With `false`, the card makes no external requests. |
+| `webFonts` | boolean | `false` | Load the optional Fraunces and Figtree web fonts from Google Fonts. With `false`, no font stylesheet is requested. |
 | `weather` | string | weather chip hidden | A `weather.` entity used by the header, the Home hero and ambient mode. |
 | `shoppingList` | string | shopping section hidden | A `todo.` entity for the Home shopping list. |
 | `mediaPlayer` | string | Music tab explains nothing is set up | The one `media_player.` entity the Music tab controls. |
 | `announcements` | object | announcements section hidden | Spoken announcements: see the announcements object below. |
 | `moods` | array | no mood buttons | Home mood buttons: see the mood object below. |
-| `watchList` | array of strings | every discovered problem is listed | Entity IDs that the Home "Needs you" list is restricted to. |
+| `watchList` | array of strings | every discovered problem is listed | Entity IDs that the Home "Needs you" list is restricted to. The list still only considers entities that are in a configured room. |
 | `houseEmpty` | string | ambient suppression not consulted | An entity whose state `on` means the house is empty; ambient mode is suppressed while it says so. |
 | `presence` | object | the Home Assistant user name | Maps a Home Assistant user to a `person.` entity so the greeting and hero use the person's name: see the presence object below. |
 | `plan` | object | a generated grid plan | The drawn House plan: see the plan object below. A drawn plan is never replaced by the generated one. |
@@ -210,6 +210,7 @@ The example below is written as JSON, which is also valid YAML, so it can be pas
         "entities": [
           "light.example_lamp",
           "sensor.example_temperature",
+          "sensor.example_battery",
           "binary_sensor.example_door"
         ]
       },
@@ -280,7 +281,7 @@ Versions 1 and 2 contain only `version` and `rooms`. The card reads them as vers
 
 ## Privacy
 
-Hestia runs entirely inside your Home Assistant frontend. It has no telemetry, makes no external requests with the default settings, and reads only the entities you configure. Rooms, moods, phrases, the plan and the theme are stored in the dashboard configuration you save. The only optional external request is the Google Fonts stylesheet when `webFonts` is `true`. A floor-plan image is served from your own Home Assistant `/local/` folder.
+Hestia runs entirely inside your Home Assistant frontend. It has no telemetry and sends nothing anywhere. It displays the entities its tabs are designed for from the state Home Assistant provides: the configured rooms and watch list on Home, every climate entity in the Climate tab, and every automation, update, backup and connectivity entity plus the automation config endpoint in the System tab. Rooms, moods, phrases, the plan and the theme are stored in the dashboard configuration you save. The only optional network requests are the Google Fonts stylesheet when `webFonts` is `true` and media artwork at the URL the player reports. A floor-plan image is served from your own Home Assistant `/local/` folder.
 
 ## Troubleshooting
 
@@ -314,10 +315,6 @@ The entity ID in the configuration is not present in Home Assistant, for example
 ### A configuration error is shown
 
 The card rejected the configuration. Compare it with the [configuration reference](#configuration-reference); unknown fields are rejected, and room and entity IDs must be unique.
-
-### The greeting or the date appears twice on Home
-
-Update the card to a release that contains the Home header fix. Older builds drew the greeting, date and Assist both in the header and in the Home hero; current builds keep the hero's greeting and date and the single Assist in the rail.
 
 ## Reporting a bug
 
