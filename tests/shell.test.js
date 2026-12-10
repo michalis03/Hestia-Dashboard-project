@@ -82,15 +82,15 @@ test('moves between tabs with the arrow, Home and End keys', () => {
 
 test('greets the Home Assistant user, the mapped person or nobody', () => {
   const greeting = (shell) => shell.header.querySelector('.greeting').textContent;
-  assert.equal(greeting(createShell({ hass: hass() })), 'Hello, Sample user');
-  assert.equal(greeting(createShell({ hass: hass({ user: undefined }) })), 'Hello');
+  assert.equal(greeting(createShell({ hass: hass(), view: 'house' })), 'Hello, Sample user');
+  assert.equal(greeting(createShell({ hass: hass({ user: undefined }), view: 'house' })), 'Hello');
 
   const presence = { person: 'person.example_mike', user: 'Sample user' };
   const states = {
     'person.example_mike': { state: 'home', attributes: { friendly_name: 'Sample person' } },
   };
   assert.equal(
-    greeting(createShell({ hass: hass({ states }), hestia: { presence } })),
+    greeting(createShell({ hass: hass({ states }), hestia: { presence }, view: 'house' })),
     'Hello, Sample person',
   );
   assert.equal(
@@ -99,17 +99,22 @@ test('greets the Home Assistant user, the mapped person or nobody', () => {
         states: { 'person.example_mike': { state: 'unavailable', attributes: { friendly_name: 'Sample person' } } },
       }),
       hestia: { presence },
+      view: 'house',
     })),
     'Hello, Sample user',
   );
   assert.equal(
-    greeting(createShell({ hass: hass({ states }), hestia: { presence: { ...presence, user: 'Other user' } } })),
+    greeting(createShell({
+      hass: hass({ states }),
+      hestia: { presence: { ...presence, user: 'Other user' } },
+      view: 'house',
+    })),
     'Hello, Sample user',
   );
 });
 
 test('updates the clock in place from the supplied time', () => {
-  const shell = mount(createShell({ hass: hass(), }));
+  const shell = mount(createShell({ hass: hass(), view: 'house' }));
   const time = shell.header.querySelector('.clock-time');
   const date = shell.header.querySelector('.clock-date');
   const morning = new Date(2026, 0, 2, 9, 5);
@@ -156,7 +161,7 @@ test('shows the weather chip with the inside temperature, and hides it without w
 });
 
 test('dispatches hass-action with the assist action from both assist buttons', () => {
-  const shell = mount(createShell({ hass: hass() }));
+  const shell = mount(createShell({ hass: hass(), view: 'house' }));
   const actions = [];
   shell.root.addEventListener('hass-action', (event) => actions.push(event.detail));
 
@@ -184,7 +189,7 @@ test('toggles the compact layout classes', () => {
 });
 
 test('localizes the rail, the actions and the tabs into Greek', () => {
-  const shell = mount(createShell({ hass: hass({ locale: { language: 'el' } }) }));
+  const shell = mount(createShell({ hass: hass({ locale: { language: 'el' } }), view: 'house' }));
   assert.equal(shell.tabButtons.get('house').querySelector('.label').textContent, 'Σπίτι');
   assert.equal(shell.header.querySelector('.header-action .label').textContent, 'Βοηθός');
   assert.equal(shell.root.querySelectorAll('.rail-action').length, 1);
@@ -195,10 +200,35 @@ test('localizes the rail, the actions and the tabs into Greek', () => {
   );
 });
 
+test('renders the greeting, the date and the Assist button once on Home', () => {
+  const shell = mount(createShell({ hass: hass() }));
+  assert.equal(shell.root.querySelectorAll('.home-greeting').length, 1);
+  assert.equal(shell.root.querySelectorAll('.home-date').length, 1);
+  assert.equal(shell.root.querySelectorAll('.greeting').length, 0);
+  assert.equal(shell.root.querySelectorAll('.clock-date').length, 0);
+  assert.equal(shell.header.querySelectorAll('.header-action').length, 0);
+  assert.equal(shell.root.querySelectorAll('.rail-action').length, 1);
+
+  shell.tabButtons.get('house').click();
+  assert.equal(shell.root.querySelectorAll('.home-greeting').length, 1);
+  assert.equal(shell.root.querySelectorAll('.greeting').length, 1);
+  assert.equal(shell.root.querySelectorAll('.clock-date').length, 1);
+  assert.equal(shell.header.querySelectorAll('.header-action').length, 1);
+  assert.equal(shell.root.querySelectorAll('.rail-action').length, 1);
+  assert.equal(shell.header.querySelector('.greeting').textContent, 'Hello, Sample user');
+
+  shell.tabButtons.get('home').click();
+  assert.equal(shell.root.querySelectorAll('.greeting').length, 0);
+  assert.equal(shell.root.querySelectorAll('.clock-date').length, 0);
+  assert.equal(shell.header.querySelectorAll('.header-action').length, 0);
+  assert.equal(shell.root.querySelectorAll('.rail-action').length, 1);
+});
+
 test('falls back to the user name when the mapped person entity is missing', () => {
   const shell = mount(createShell({
     hass: hass(),
     hestia: { presence: { person: 'person.example_missing', user: 'Sample user' } },
+    view: 'house',
   }));
   assert.equal(shell.header.querySelector('.greeting').textContent, 'Hello, Sample user');
 });
