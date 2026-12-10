@@ -2,7 +2,7 @@
 
 Hestia is a Home Assistant dashboard app in a single card: the day at a glance, the house as a drawn plan, the climate, the music and the system, all in one card on an ordinary Lovelace dashboard.
 
-The current release is a smaller thing than that: a room-list card that groups your devices by room and shows their state. The full app is the destination, and this README describes it while the milestones land. If you install today, you get the room card described under [What works today](#what-works-today).
+It is one custom card, `custom:hestia-community`, added to a panel view and given the whole screen. It has no runtime dependencies and stores everything in your own dashboard configuration.
 
 <!-- ha-marketplace:exclude-start -->
 [![Open your Home Assistant instance and open a repository in the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=michalis03&repository=Hestia-Dashboard-project&category=plugin)
@@ -10,43 +10,35 @@ The current release is a smaller thing than that: a room-list card that groups y
 *This repository is not in the Marketplace catalog yet. The link adds it to your own Home Assistant as a custom repository, so you can install the card today.*
 <!-- ha-marketplace:exclude-end -->
 
-![Synthetic preview of the Hestia card](docs/screenshot.svg)
+![Synthetic preview of the Hestia app](docs/screenshot.svg)
 
-*Synthetic preview with sample data only — not a screenshot of a live Home Assistant instance.*
+*Synthetic preview: invented rooms, entities and values, drawn for documentation — not a screenshot of a live Home Assistant installation.*
 
 ## What it is
 
-Hestia turns a Home Assistant dashboard into an app. It is one card, added to a panel view and given the whole screen, with a rail on the left and a header across the top.
+Hestia turns a Home Assistant dashboard into an app: a rail on the left, a header across the top, and five tabs that switch inside the same card.
 
-**The rail** carries Home, House, Climate, Music and System, plus a button for Assist. It folds into a compact bar on a phone. An Auto button returns with ambient mode (#84).
+**The rail** carries Home, House, Climate, Music and System, plus a button for Assist. It folds into a compact bar on a phone. Keyboard users can move between tabs with the arrow keys, Home and End.
 
-**The header** greets you with your Home Assistant user name, shows a large clock and the date, a weather chip that also reports the temperature inside, and a button that opens Assist.
+**The header** shows the time, the weather and the inside temperature, and a button that opens Assist.
 
-**Home** is today: a timeline of what happened, a block that frames the day, a "Needs you" list built from what your home actually reports — low batteries, unavailable devices, open doors — moods you have chosen yourself, your shopping list, and optional spoken announcements.
+**Home** is today: a hero with your greeting, the date and the weather, a "Needs you" list built from what your home reports — low batteries, unavailable devices, open doors, pending updates and lost connections, grouped by device and limited to entities that are in a configured room — moods you have chosen yourself, your shopping list, and optional spoken announcements. An optional timeline shows today's logbook events.
 
-**House** is the drawn plan: walls, room names, the temperature and humidity in each room, and a marker for every device. Tap a light to switch it; hold it for brightness and colour; tap a room to open it. A status strip summarises the house. If you have not drawn a plan yet, Hestia builds a simple one from your areas so it works out of the box, and the editor lets you draw rooms and walls and place devices yourself.
+**House** is the drawn plan: walls, room names, the temperature and humidity in each room, and a marker for every device. Tap a light to switch it; hold it for brightness and colour; tap a room to open it. A status strip summarises the house. If you have not drawn a plan yet, Hestia generates a simple grid from your rooms so it works out of the box, and the plan editor lets you draw rooms and walls, place devices, doors and fixtures, and undo while you work. The room panel lists a room's lights, climate, temperature, humidity, motion and door entities.
 
-**Climate** shows your climate entities with their controls and plain advice about how the room feels. **Music** controls one player you choose. **System** lists your automations with their next run times, along with backups, updates and network status wherever those entities exist.
+**Climate** shows your climate entities with their current and target temperature, HVAC mode, plus and minus controls within the entity's own limits, and plain advice about how the room feels.
 
-**Themes** come in eight: Follow the sky, Match device, Daylight, Dusk, Midnight, Aegean, Olive grove and Graphite. Follow the sky blends day, dusk and night from the real sun, the way the reference app does. The default look is warm paper and terracotta.
+**Music** controls one player you choose: what is playing, play/pause, previous and next, volume within the entity's limits, and source selection where the player supports it.
 
-Nothing in Hestia is tied to one home. Rooms come from your Home Assistant areas, entities from discovery, and the plan, moods, phrases and choices from your own configuration. With the web-font setting off — which is the default — the card makes no external requests at all.
+**System** lists your automations with their next-run and last-triggered times, read from the automation configuration where Home Assistant exposes it, with an honest dash when a time is unknown. `update.*` entities always appear; backups and network status appear only when matching entities are discovered.
 
-## What works today
+**Themes** come in eight: Follow the sky, Match device, Daylight, Dusk, Midnight, Aegean, Olive grove and Graphite. Follow the sky blends day, dusk and night from the real sun. The default look is warm paper and terracotta.
 
-The released versions are the room-list card. Added to a dashboard, it shows one section per room with:
+**Ambient mode** turns the card into a dimmed, full-screen clock, date and weather for a wall tablet after an idle period, and wakes on touch. It is on automatically only for a coarse-pointer screen at least 1024 px wide, can be forced on or off in the configuration, and is suppressed while a configured "house empty" entity says the house is empty.
 
-- the entity name, icon and formatted state, with units where Home Assistant provides them;
-- a quick toggle for lights, switches, fans and input booleans;
-- target-temperature controls for climate entities;
-- summary chips for lights that are on, temperature, humidity and open doors or windows;
-- an optional "Today" timeline of logbook events for the configured entities;
-- an optional floor plan that places room areas on an image you upload, with each area glowing while a light in that room is on;
-- an optional sun-following theme that warms the colours by day, shifts to dusk tones around sunset and uses a deep night palette after dark.
+**The setup wizard** appears on a fresh card: choose rooms, choose devices, name and order the rooms, then apply the setup. An administrator's **Apply to this card** saves straight to the dashboard; otherwise the card editor's Save stores it.
 
-Tapping a row opens Home Assistant's normal more-info dialog. The card has no runtime dependencies and is distributed as a single JavaScript file, `dist/hestia-community.js`.
-
-Existing installations upgrade in place: the card type stays `custom:hestia-community`, and configurations written for the room card are migrated automatically when the app arrives.
+This README describes the app on `main`. The latest published release may be older while a release is being prepared.
 
 ## Requirements
 
@@ -97,37 +89,97 @@ The `hestia` schema below is written from `src/config.js`; the card-level option
 | Field | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
 | `type` | string | yes | — | Must be `custom:hestia-community`. |
-| `hestia` | object | yes | — | The Hestia configuration. When it is omitted on a fresh card, the first-run onboarding wizard appears instead. |
-| `timeline` | boolean | no | `false` | Show the optional "Today" timeline under the rooms. |
-| `floorplan` | object | no | none | Show the optional floor plan under the rooms. See the floor plan object below. |
+| `hestia` | object | yes | — | The Hestia configuration. When it is omitted on a fresh card, the first-run setup wizard appears instead. |
+| `timeline` | boolean | no | `false` | Show the optional "Today" timeline of logbook events on the Home tab. |
+| `floorplan` | object | no | none | Show an optional floor plan under the House tab. See the floor plan object below. |
 | `theme` | string | no | none | Legacy alias for the `hestia.theme` value `sky`. Prefer `hestia.theme`. |
 
 ### `hestia` object
 
-| Field | Type | Required | Default | Description |
-| --- | --- | --- | --- | --- |
-| `version` | number | yes | — | Schema version. Accepts `1`, `2` or `3`. Versions 1 and 2 are migrated to version 3 in memory. |
-| `rooms` | array | yes | — | The rooms to show. May be an empty list. |
-| `theme` | string | no | `daylight` | One of `sky`, `device`, `daylight`, `dusk`, `midnight`, `aegean`, `olive` or `graphite`. `sky` follows the sun, `device` follows the browser's light or dark preference, and the rest are fixed palettes. |
-| `ambient` | object | no | none | Show a dimmed, full-screen clock after an idle period. `mode` is `auto` (only a coarse pointer on a screen at least 1024 px wide), `on` or `off`; `idleSeconds` is a whole number from 5 to 3600, default `120`. |
+Every app field below is optional. When a field is absent, its feature is off: the module stays hidden, no service is called and no entity is read.
+
+| Field | Type | Default behaviour when absent | Description |
+| --- | --- | --- | --- |
+| `version` | number | — (required) | Schema version. Accepts `1`, `2` or `3`. Versions 1 and 2 are migrated to version 3 in memory. |
+| `rooms` | array | — (required) | The rooms to show. May be an empty list. |
+| `theme` | string | `daylight` | One of `sky`, `device`, `daylight`, `dusk`, `midnight`, `aegean`, `olive` or `graphite`. `sky` follows the sun, `device` follows the browser's light or dark preference, and the rest are fixed palettes. |
+| `webFonts` | boolean | `false` | Load the optional Fraunces and Figtree web fonts from Google Fonts. With `false`, no font stylesheet is requested. |
+| `weather` | string | weather chip hidden | A `weather.` entity used by the header, the Home hero and ambient mode. |
+| `shoppingList` | string | shopping section hidden | A `todo.` entity for the Home shopping list. |
+| `mediaPlayer` | string | Music tab explains nothing is set up | The one `media_player.` entity the Music tab controls. |
+| `announcements` | object | announcements section hidden | Spoken announcements: see the announcements object below. |
+| `moods` | array | no mood buttons | Home mood buttons: see the mood object below. |
+| `watchList` | array of strings | every discovered problem is listed | Entity IDs that the Home "Needs you" list is restricted to. The list still only considers entities that are in a configured room. |
+| `houseEmpty` | string | ambient suppression not consulted | An entity whose state `on` means the house is empty; ambient mode is suppressed while it says so. |
+| `presence` | object | the Home Assistant user name | Maps a Home Assistant user to a `person.` entity so the greeting and hero use the person's name: see the presence object below. |
+| `plan` | object | a generated grid plan | The drawn House plan: see the plan object below. A drawn plan is never replaced by the generated one. |
+| `ambient` | object | mode `auto`, idle period `120` seconds | Ambient mode: see the ambient object below. |
 
 ### Room object
 
-| Field | Type | Required | Default | Description |
-| --- | --- | --- | --- | --- |
-| `id` | string | yes | — | Unique room ID matching `^[a-z][a-z0-9_-]{0,99}$`, for example `sample-room`. |
-| `label` | string | yes | — | Display name for the room, 1 to 100 characters, for example `Sample room`. |
-| `entities` | array of strings | yes | — | Entity IDs in the form `domain.object_id`. Each entity may appear in only one room. May be an empty list. |
-| `icon` | string | no | none | Optional room icon such as `mdi:sofa`. Lowercase letters, digits and hyphens only. |
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| `id` | string | yes | Unique room ID matching `^[a-z][a-z0-9_-]{0,99}$`, for example `sample-room`. |
+| `label` | string | yes | Display name for the room, 1 to 100 characters, for example `Sample room`. |
+| `entities` | array of strings | yes | Entity IDs in the form `domain.object_id`. Each entity may appear in only one room. May be an empty list. |
+| `icon` | string | no | Optional room icon such as `mdi:sofa`. Lowercase letters, digits and hyphens only. |
+
+### Announcements object
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| `target` | string | yes | The notification target, for example a `notify.` service name. |
+| `phrases` | array of strings | no | Up to 20 short phrases, each at most 200 characters, shown as buttons on Home. Clicking one sends it through the target. |
+
+### Mood object
+
+Each entry in `moods` needs a name, an `mdi:` icon, a colour such as `#a33d12`, and either a `service` (for example `light.turn_on`) or a `script` (for example `script.example_evening`) — never both. `confirm: true` asks with the browser's confirmation dialog before running it.
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| `name` | string | yes | Button label, 1 to 100 characters. |
+| `icon` | string | yes | An `mdi:` icon. |
+| `colour` | string | yes | A six-digit hex colour such as `#a33d12`. |
+| `service` | string | one of the two | A service to call, in `domain.action` form. |
+| `script` | string | one of the two | A `script.` entity to turn on. |
+| `confirm` | boolean | no | Ask before running; defaults to `false`. |
+
+### Presence object
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| `person` | string | yes | A `person.` entity. |
+| `user` | string | yes | The Home Assistant user name to map it to. |
+
+When the signed-in user matches `user`, the greeting and Home hero use the person's friendly name while the person entity is available; otherwise they fall back to the user name.
+
+### Plan object
+
+The plan is drawn in a 0–100 coordinate box. Points are `[x, y]` percentages.
+
+| Field | Type | Contents |
+| --- | --- | --- |
+| `rooms` | array | `{ room, points }` where `room` is a configured room ID and `points` is a polygon of at least three `[x, y]` points. |
+| `walls` | array | `{ points }` with exactly two `[x, y]` points. |
+| `devices` | array | `{ entity, x, y }` for a device marker. |
+| `doors` | array | `{ x, y }` for a door marker. |
+| `fixtures` | array | `{ kind, x, y }` for a labelled fixture. |
+
+### Ambient object
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `mode` | string | `auto` | `auto` turns ambient mode on only for a coarse-pointer screen at least 1024 px wide; `on` and `off` force it. |
+| `idleSeconds` | number | `120` | Whole seconds from 5 to 3600 before the dimmed view appears. Any pointer or key input restarts the timer. |
 
 ### Floor plan object
 
 The floor plan is a card-level option, not part of the `hestia` object. Both fields are optional, but a floor plan with no room areas is not shown.
 
-| Field | Type | Required | Default | Description |
-| --- | --- | --- | --- | --- |
-| `image` | string | no | none | Path of an image you have uploaded to Home Assistant's `www` folder, for example `/local/floorplan.png`. It must start with `/local/` and may not contain `..`, whitespace, control characters or percent-encoding. |
-| `rooms` | object | no | `{}` | Room areas keyed by the room ID from `hestia.rooms`. Every key must match a configured room. |
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| `image` | string | no | Path of an image you have uploaded to Home Assistant's `www` folder, for example `/local/floorplan.png`. It must start with `/local/` and may not contain `..`, whitespace, control characters or percent-encoding. |
+| `rooms` | object | no | Room areas keyed by the room ID from `hestia.rooms`. Every key must match a configured room. |
 
 Each room area has four percentage values relative to the plan, so it scales with the card width:
 
@@ -138,38 +190,98 @@ Each room area has four percentage values relative to the plan, so it scales wit
 | `width` | number | yes | Area width, greater than 0 and at most 100. `x` plus `width` must not exceed 100. |
 | `height` | number | yes | Area height, greater than 0 and at most 100. `y` plus `height` must not exceed 100. |
 
-Clicking an area opens more-info for the room's first light, or its first entity when the room has no light. The graphical editor can set the image and place room areas by clicking the preview.
-
-Schema version 3, which the app will use, is documented here as each milestone lands. Until then this reference describes what is shipping.
+Clicking an area opens more-info for the room's first light, or its first entity when the room has no light. The card editor can set the image and place room areas by clicking the preview.
 
 ### Example
 
-```yaml
-type: custom:hestia-community
-timeline: false
-hestia:
-  version: 2
-  rooms:
-    - id: sample-room
-      label: Sample room
-      entities:
-        - light.example_lamp
-        - sensor.example_temperature
-        - binary_sensor.example_door
-    - id: sample-kitchen
-      label: Sample kitchen
-      icon: mdi:silverware-fork-knife
-      entities:
-        - light.example_ceiling
-        - switch.example_kettle
-floorplan:
-  image: /local/floorplan.png
-  rooms:
-    sample-room: { x: 10, y: 20, width: 30, height: 25 }
-    sample-kitchen: { x: 45, y: 20, width: 30, height: 25 }
+The example below is written as JSON, which is also valid YAML, so it can be pasted into the dashboard's code editor. Tests validate this exact block against the schema so the documentation cannot drift. Entity IDs, room names and values are invented.
+
+```json
+{
+  "type": "custom:hestia-community",
+  "timeline": true,
+  "hestia": {
+    "version": 3,
+    "rooms": [
+      {
+        "id": "sample-room",
+        "label": "Sample room",
+        "icon": "mdi:sofa",
+        "entities": [
+          "light.example_lamp",
+          "sensor.example_temperature",
+          "sensor.example_battery",
+          "binary_sensor.example_door"
+        ]
+      },
+      {
+        "id": "sample-kitchen",
+        "label": "Sample kitchen",
+        "icon": "mdi:silverware-fork-knife",
+        "entities": [
+          "light.example_ceiling",
+          "switch.example_kettle"
+        ]
+      }
+    ],
+    "theme": "daylight",
+    "webFonts": false,
+    "weather": "weather.example_home",
+    "shoppingList": "todo.example_shopping",
+    "mediaPlayer": "media_player.example_speaker",
+    "announcements": {
+      "target": "notify.example_phone",
+      "phrases": ["Dinner is ready"]
+    },
+    "moods": [
+      {
+        "name": "Reading",
+        "icon": "mdi:book-open",
+        "colour": "#a33d12",
+        "service": "light.turn_on",
+        "confirm": true
+      },
+      {
+        "name": "Evening",
+        "icon": "mdi:weather-sunset",
+        "colour": "#5f5144",
+        "script": "script.example_evening"
+      }
+    ],
+    "watchList": ["sensor.example_battery", "binary_sensor.example_door"],
+    "houseEmpty": "input_boolean.example_house_empty",
+    "presence": { "person": "person.example_mike", "user": "Sample user" },
+    "ambient": { "mode": "auto", "idleSeconds": 120 },
+    "plan": {
+      "rooms": [
+        { "room": "sample-room", "points": [[10, 20], [45, 20], [45, 60], [10, 60]] },
+        { "room": "sample-kitchen", "points": [[50, 20], [85, 20], [85, 60], [50, 60]] }
+      ],
+      "walls": [{ "points": [[5, 15], [90, 15]] }],
+      "devices": [{ "entity": "light.example_lamp", "x": 25, "y": 40 }],
+      "doors": [{ "x": 45, "y": 30 }],
+      "fixtures": [{ "kind": "Sofa", "x": 20, "y": 50 }]
+    }
+  },
+  "floorplan": {
+    "image": "/local/floorplan.png",
+    "rooms": {
+      "sample-room": { "x": 10, "y": 20, "width": 30, "height": 25 },
+      "sample-kitchen": { "x": 45, "y": 20, "width": 30, "height": 25 }
+    }
+  }
+}
 ```
 
-Entity IDs, room names and values in this README are invented examples. Use your own entities from **Settings → Devices & services → Entities**.
+Use your own entities from **Settings → Devices & services → Entities**.
+
+### Migrating from version 1 or 2
+
+Versions 1 and 2 contain only `version` and `rooms`. The card reads them as version 3 in memory with the same rooms, icons and entity lists, so an existing dashboard keeps working unchanged. To use any app field, set `version: 3`; saving from the card editor writes a version 3 configuration.
+
+## Privacy
+
+Hestia runs entirely inside your Home Assistant frontend. It has no telemetry and sends nothing anywhere. It displays the entities its tabs are designed for from the state Home Assistant provides: the configured rooms and watch list on Home, every climate entity in the Climate tab, and every automation, update, backup and connectivity entity plus the automation config endpoint in the System tab. Rooms, moods, phrases, the plan and the theme are stored in the dashboard configuration you save. The only optional network requests are the Google Fonts stylesheet when `webFonts` is `true` and media artwork at the URL the player reports. A floor-plan image is served from your own Home Assistant `/local/` folder.
 
 ## Troubleshooting
 

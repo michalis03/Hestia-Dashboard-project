@@ -1,114 +1,89 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="760" height="360" viewBox="0 0 760 360" role="img">
-  <title>Hestia Community Edition synthetic preview</title>
-  <desc>A drawing of the Hestia card with sample rooms, rows, states and units. It uses invented entities and is not a live screenshot.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="540" viewBox="0 0 900 540" role="img">
+  <title>Synthetic preview of the Hestia app</title>
+  <desc>A drawing of the Hestia House tab with an invented rail, header, floor plan, room labels, device markers and status chips. All rooms, devices and values are invented examples, not a live screenshot.</desc>
   <style>
     svg {
-      --primary-text-color: #212121;
-      --secondary-text-color: #727272;
-      --divider-color: #e0e0e0;
-      --secondary-background-color: #f5f5f5;
-      --card-background-color: #ffffff;
-      --primary-color: #03a9f4;
-      --page-background-color: #fafafa;
+      --primary-text-color: #2b2118;
+      --secondary-text-color: #6b5f53;
+      --divider-color: #e2d8cc;
+      --secondary-background-color: #f5efe6;
+      --card-background-color: #fffaf3;
+      --primary-color: #a34b2a;
+      --page-background-color: #efe6d9;
     }
-    text {
-      font-family: Roboto, "Noto Sans", Arial, sans-serif;
-      fill: var(--primary-text-color);
-    }
-    .title { font-size: 22px; font-weight: 500; }
-    .room-title { font-size: 16px; font-weight: 500; }
+    text { font-family: Figtree, Roboto, "Noto Sans", Arial, sans-serif; fill: var(--primary-text-color); }
+    .greeting { font-size: 20px; font-weight: 600; }
+    .clock { font-size: 24px; font-weight: 600; font-variant-numeric: tabular-nums; }
+    .date { font-size: 12px; fill: var(--secondary-text-color); }
     .label { font-size: 14px; }
-    .state { font-size: 14px; fill: var(--secondary-text-color); text-anchor: end; }
-    .chip { fill: var(--secondary-background-color); }
-    .chip-text { font-size: 11px; fill: var(--secondary-text-color); }
+    .small { font-size: 12px; fill: var(--secondary-text-color); }
+    .section { font-size: 16px; font-weight: 600; }
+    .room-name { font-size: 14px; font-weight: 600; }
     .caption { font-size: 12px; fill: var(--secondary-text-color); }
-    .icon { fill: none; stroke: var(--secondary-text-color); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
-    .icon-on { fill: none; stroke: var(--primary-color); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
-    .bulb-base { fill: var(--primary-color); }
-    .bulb-base-off { fill: var(--secondary-text-color); }
+    .rail-text { font-size: 14px; fill: var(--primary-text-color); }
+    .rail-active-text { font-size: 14px; font-weight: 600; fill: #fff7ee; }
+    .chip-text { font-size: 12px; fill: var(--secondary-text-color); }
   </style>
 
-  <rect x="0" y="0" width="760" height="360" fill="var(--page-background-color)"/>
+  <rect x="0" y="0" width="900" height="540" fill="var(--page-background-color)"/>
 
   <!-- ha-card -->
-  <rect x="24" y="20" width="712" height="292" rx="12" fill="var(--card-background-color)" stroke="var(--divider-color)" stroke-width="1"/>
-  <text class="title" x="48" y="64">Hestia Community Edition</text>
+  <rect x="24" y="20" width="852" height="470" rx="14" fill="var(--card-background-color)" stroke="var(--divider-color)" stroke-width="1"/>
+  <text class="caption" x="40" y="44">Hestia Community Edition</text>
 
-  <!-- Room: Sample room -->
-  <rect x="48" y="88" width="326" height="200" rx="12" fill="var(--card-background-color)" stroke="var(--divider-color)" stroke-width="1"/>
-  <text class="room-title" x="64" y="117">Sample room</text>
+  <!-- rail -->
+  <rect x="40" y="56" width="140" height="418" rx="12" fill="var(--secondary-background-color)"/>
 
-  <rect class="chip" x="220" y="103" width="78" height="20" rx="10"/>
-  <circle cx="230" cy="113" r="3" fill="var(--secondary-text-color)"/>
-  <text class="chip-text" x="238" y="117">Lights on: 1</text>
-  <rect class="chip" x="302" y="103" width="56" height="20" rx="10"/>
-  <circle cx="312" cy="113" r="3" fill="var(--secondary-text-color)"/>
-  <text class="chip-text" x="320" y="117">21.5 °C</text>
+  <text class="rail-text" x="66" y="88">Home</text>
 
-  <!-- Row: light.example_lamp -->
-  <g transform="translate(0,0)">
-    <circle class="icon-on" cx="74" cy="153" r="5.5"/>
-    <rect class="bulb-base" x="72" y="158" width="4" height="3" rx="1"/>
-    <text class="label" x="94" y="159">Example lamp</text>
-    <text class="state" x="314" y="159">On</text>
-    <rect x="322" y="144" width="36" height="20" rx="10" fill="var(--primary-color)"/>
-    <circle cx="348" cy="154" r="8" fill="#ffffff"/>
-  </g>
+  <rect x="48" y="98" width="124" height="34" rx="8" fill="var(--primary-color)"/>
+  <text class="rail-active-text" x="66" y="120">House</text>
 
-  <!-- Row: sensor.example_temperature -->
-  <g transform="translate(0,40)">
-    <rect class="icon" x="70" y="145" width="8" height="13" rx="4"/>
-    <circle cx="74" cy="157" r="3.5" fill="var(--secondary-text-color)"/>
-    <text class="label" x="94" y="159">Example temperature</text>
-    <text class="state" x="358" y="159">21.5 °C</text>
-  </g>
+  <text class="rail-text" x="66" y="161">Climate</text>
+  <text class="rail-text" x="66" y="201">Music</text>
+  <text class="rail-text" x="66" y="241">System</text>
 
-  <!-- Row: binary_sensor.example_door -->
-  <g transform="translate(0,80)">
-    <rect class="icon" x="69" y="145" width="10" height="17" rx="1"/>
-    <circle cx="76.5" cy="154" r="1" fill="var(--secondary-text-color)"/>
-    <text class="label" x="94" y="159">Example door</text>
-    <text class="state" x="358" y="159">Open</text>
-  </g>
+  <rect x="48" y="416" width="124" height="34" rx="8" fill="var(--card-background-color)" stroke="var(--divider-color)" stroke-width="1"/>
+  <text class="rail-text" x="66" y="438">Assist</text>
 
-  <!-- Room: Sample kitchen -->
-  <rect x="386" y="88" width="326" height="200" rx="12" fill="var(--card-background-color)" stroke="var(--divider-color)" stroke-width="1"/>
-  <text class="room-title" x="402" y="117">Sample kitchen</text>
+  <!-- header as shown on every tab except Home -->
+  <text class="greeting" x="196" y="80">Hello, Sample user</text>
+  <text class="clock" x="196" y="116">09:41</text>
+  <text class="date" x="252" y="116">Thursday 10 December</text>
+  <rect x="410" y="92" width="170" height="26" rx="13" fill="var(--secondary-background-color)"/>
+  <text class="chip-text" x="426" y="110">Sunny · Inside 21 °C</text>
+  <rect x="756" y="92" width="84" height="26" rx="13" fill="var(--card-background-color)" stroke="var(--divider-color)" stroke-width="1"/>
+  <text class="chip-text" x="772" y="110">Assist</text>
 
-  <rect class="chip" x="570" y="103" width="78" height="20" rx="10"/>
-  <circle cx="580" cy="113" r="3" fill="var(--secondary-text-color)"/>
-  <text class="chip-text" x="588" y="117">Lights on: 0</text>
-  <rect class="chip" x="652" y="103" width="44" height="20" rx="10"/>
-  <circle cx="662" cy="113" r="3" fill="var(--secondary-text-color)"/>
-  <text class="chip-text" x="670" y="117">48 %</text>
+  <!-- House heading and status chips -->
+  <text class="section" x="196" y="158">House</text>
+  <rect x="266" y="142" width="112" height="24" rx="12" fill="var(--secondary-background-color)"/>
+  <text class="chip-text" x="280" y="159">Open doors: 1</text>
+  <rect x="388" y="142" width="94" height="24" rx="12" fill="var(--secondary-background-color)"/>
+  <text class="chip-text" x="402" y="159">Motion: 0</text>
+  <rect x="492" y="142" width="112" height="24" rx="12" fill="var(--secondary-background-color)"/>
+  <text class="chip-text" x="506" y="159">Lights on: 1</text>
 
-  <!-- Row: light.example_ceiling -->
-  <g transform="translate(338,0)">
-    <circle class="icon" cx="74" cy="153" r="5.5"/>
-    <rect class="bulb-base-off" x="72" y="158" width="4" height="3" rx="1"/>
-    <text class="label" x="94" y="159">Example ceiling light</text>
-    <text class="state" x="314" y="159">Off</text>
-    <rect x="322" y="144" width="36" height="20" rx="10" fill="#c7c7c7"/>
-    <circle cx="332" cy="154" r="8" fill="#ffffff"/>
-  </g>
+  <!-- floor plan -->
+  <rect x="196" y="178" width="660" height="296" rx="12" fill="var(--card-background-color)" stroke="var(--divider-color)" stroke-width="1"/>
 
-  <!-- Row: sensor.example_humidity -->
-  <g transform="translate(338,40)">
-    <path class="icon" d="M74 145 C80 152 78 158 74 158 C70 158 68 152 74 145 Z"/>
-    <text class="label" x="94" y="159">Example humidity</text>
-    <text class="state" x="358" y="159">48 %</text>
-  </g>
+  <polygon points="222,210 430,210 430,360 222,360" fill="var(--secondary-background-color)" stroke="var(--divider-color)" stroke-width="2"/>
+  <polygon points="446,210 830,210 830,360 446,360" fill="var(--secondary-background-color)" stroke="var(--divider-color)" stroke-width="2"/>
 
-  <!-- Row: switch.example_kettle -->
-  <g transform="translate(338,80)">
-    <path class="icon" d="M69.8 148.8 A6 6 0 1 0 78.2 148.8"/>
-    <line class="icon" x1="74" y1="145" x2="74" y2="152"/>
-    <text class="label" x="94" y="159">Example kettle</text>
-    <text class="state" x="314" y="159">Off</text>
-    <rect x="322" y="144" width="36" height="20" rx="10" fill="#c7c7c7"/>
-    <circle cx="332" cy="154" r="8" fill="#ffffff"/>
-  </g>
+  <text class="room-name" x="238" y="236">Sample room</text>
+  <text class="small" x="238" y="254">21.5 °C · 41%</text>
 
-  <text class="caption" x="24" y="340">Synthetic preview with sample data only — not a screenshot of a live Home Assistant instance.</text>
+  <text class="room-name" x="462" y="236">Sample kitchen</text>
+  <text class="small" x="462" y="254">20.0 °C · 38%</text>
+
+  <!-- device markers: a lit lamp, a door and a temperature sensor -->
+  <circle cx="300" cy="300" r="9" fill="var(--primary-color)"/>
+  <circle cx="372" cy="318" r="9" fill="var(--secondary-background-color)" stroke="var(--primary-color)" stroke-width="2"/>
+  <circle cx="560" cy="300" r="9" fill="var(--secondary-background-color)" stroke="var(--primary-color)" stroke-width="2"/>
+
+  <text class="small" x="238" y="344">Lamp · on</text>
+  <text class="small" x="462" y="344">Kettle · off</text>
+
+  <text class="caption" x="24" y="522">Synthetic preview: invented rooms, entities and values — not a screenshot of a live Home Assistant installation.</text>
 </svg>
