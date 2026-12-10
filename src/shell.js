@@ -89,11 +89,12 @@ export function createShell({
     weatherText,
     weatherInside,
   );
+  const clock = h('div', { class: 'clock' }, time, date);
   const header = h(
     'header',
     { class: 'app-header' },
     greeting,
-    h('div', { class: 'clock' }, time, date),
+    clock,
     weatherChip,
   );
 
@@ -221,6 +222,20 @@ export function createShell({
     h('div', { class: 'app-body' }, rail, panelsHost),
   );
 
+  // The Home tab's hero carries the greeting and date, so the header drops its
+  // own copies there. The rail's Assist button is the single Assist on Home;
+  // every other tab keeps the full header, including its Assist button.
+  function showHeader(visible) {
+    if (visible) {
+      clock.replaceChildren(time, date);
+      header.replaceChildren(greeting, clock, weatherChip, assistHeader);
+      return;
+    }
+    greeting.remove();
+    date.remove();
+    assistHeader.remove();
+  }
+
   function select(id) {
     if (!tabButtons.has(id)) return;
     current = id;
@@ -233,6 +248,7 @@ export function createShell({
       button.setAttribute('aria-selected', String(active));
       panels.get(tabId).hidden = !active;
     }
+    showHeader(id !== 'home');
   }
 
   function updateLabels(nextHass) {
