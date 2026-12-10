@@ -9,6 +9,7 @@ import { localize } from './localize.js';
 import { createMusicTab } from './music.js';
 import { createPlanView } from './plan.js';
 import { createTodoList } from './todo.js';
+import { createSystemTab } from './system.js';
 
 export const shellTabs = [
   { id: 'home', key: 'shell.tabHome', icon: 'mdi:home-outline' },
@@ -207,6 +208,12 @@ export function createShell({
   const homeAnnouncements = createAnnouncements({ hass, hestia });
   panels.get('home').append(homeTodo.root, homeAnnouncements.root);
 
+  // The System tab always shows automations and updates; its backup and
+  // network sections appear only when matching entities are discovered.
+  const systemTab = createSystemTab({ hass });
+  panels.get('system').querySelector('.placeholder')?.remove();
+  panels.get('system').append(systemTab.root);
+
   const root = h(
     'div',
     { class: 'app' },
@@ -285,6 +292,7 @@ export function createShell({
     planView?.update(nextHass);
     homeTodo.update(nextHass);
     homeAnnouncements.update(nextHass);
+    systemTab.update(nextHass);
     select(current);
   }
 

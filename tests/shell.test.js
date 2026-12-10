@@ -47,8 +47,6 @@ test('renders the five rail tabs in order with exactly one active tab', () => {
   assert.equal(shell.panels.get('house').children.length, 0);
   assert.equal(shell.panels.get('music').querySelector('.placeholder'), null);
   assert.ok(shell.panels.get('music').querySelector('.music-tab'));
-  assert.equal(shell.panels.get('system').querySelector('.placeholder').textContent,
-    'This section is coming soon.');
 });
 
 test('switches tabs on click and moves the active marker', () => {
@@ -170,9 +168,10 @@ test('dispatches hass-action with the assist action from both assist buttons', (
 test('renders Assist as the only rail action and no Auto button', () => {
   const shell = mount(createShell({ hass: hass() }));
   const actions = [...shell.root.querySelectorAll('.rail-action')];
-  assert.equal(actions.length, 1);
-  assert.equal(actions[0].querySelector('.label').textContent, 'Assist');
-  assert.equal(shell.root.textContent.includes('Auto'), false);
+  assert.deepEqual(
+    actions.map((action) => action.querySelector('.label').textContent),
+    ['Assist'],
+  );
 });
 
 test('toggles the compact layout classes', () => {
@@ -184,15 +183,15 @@ test('toggles the compact layout classes', () => {
   assert.equal(shell.rail.classList.contains('rail-compact'), false);
 });
 
-test('localizes the rail, the actions and the placeholders into Greek', () => {
+test('localizes the rail, the actions and the tabs into Greek', () => {
   const shell = mount(createShell({ hass: hass({ locale: { language: 'el' } }) }));
   assert.equal(shell.tabButtons.get('house').querySelector('.label').textContent, 'Σπίτι');
   assert.equal(shell.header.querySelector('.header-action .label').textContent, 'Βοηθός');
   assert.equal(shell.root.querySelectorAll('.rail-action').length, 1);
   assert.equal(shell.root.querySelectorAll('.rail-action')[0].querySelector('.label').textContent, 'Βοηθός');
   assert.equal(
-    shell.panels.get('system').querySelector('.placeholder').textContent,
-    'Αυτή η ενότητα έρχεται σύντομα.',
+    shell.panels.get('system').querySelector('.system-tab h2').textContent,
+    'Σύστημα',
   );
 });
 
