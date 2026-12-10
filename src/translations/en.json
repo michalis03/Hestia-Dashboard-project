@@ -36,6 +36,8 @@
   "shell.greetingNoName": "Hello",
   "shell.weather": "Weather",
   "shell.insideTemperature": "Inside {temperature}",
+  "ambient.label": "Ambient mode",
+  "ambient.wake": "Touch to wake",
   "shell.placeholder": "This section is coming soon.",
   "home.shoppingTitle": "Shopping list",
   "home.shoppingEmpty": "Nothing on the list.",

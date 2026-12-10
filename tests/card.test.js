@@ -451,6 +451,15 @@ test('renders no element that dispatches hestia-auto', () => {
   assert.equal(actions[0].querySelector('.label').textContent, 'Assist');
 });
 
+test('mounts a hidden ambient overlay with the wake hint', () => {
+  const card = makeCard({ states: states() });
+  const ambient = card.shadowRoot.querySelector('.ambient');
+  assert.ok(ambient);
+  assert.equal(ambient.hidden, true);
+  assert.equal(ambient.getAttribute('role'), 'dialog');
+  assert.equal(ambient.querySelector('.ambient-wake').textContent, 'Touch to wake');
+});
+
 test('keeps the selected tab across a re-render', () => {
   const card = makeCard({ states: states() });
   card.shadowRoot.querySelector('#hestia-tab-climate').click();
@@ -464,7 +473,7 @@ test('collapses the rail when the viewport query matches and follows it', () => 
   const listeners = [];
   const original = window.matchMedia;
   window.matchMedia = (query) => {
-    if (query === '(prefers-color-scheme: dark)') {
+    if (query === '(prefers-color-scheme: dark)' || query === '(pointer: coarse)') {
       return { matches: false, addEventListener: () => {}, removeEventListener: () => {} };
     }
     assert.equal(query, '(max-width: 600px)');

@@ -63,6 +63,7 @@ test('accepts and keeps every version 3 app field', () => {
     watchList: ['sensor.example_battery', 'binary_sensor.example_door'],
     houseEmpty: 'input_boolean.example_house_empty',
     presence: { person: 'person.example_mike', user: 'Sample user' },
+    ambient: { mode: 'on', idleSeconds: 30 },
     plan: {
       rooms: [{ room: 'sample-room', points: [[10, 10], [40, 10], [40, 40], [10, 40]] }],
       walls: [{ points: [[0, 0], [100, 0]] }],
@@ -90,6 +91,7 @@ test('accepts every optional app field absent, individually and together', () =>
     watchList: [],
     houseEmpty: 'input_boolean.example_house_empty',
     presence: { person: 'person.example_mike', user: 'Sample user' },
+    ambient: {},
     plan: {},
   };
   assert.deepEqual(validateConfig({ version: 3, rooms }), { version: 3, rooms });
@@ -140,6 +142,22 @@ test('rejects app fields that do not match their shape', () => {
   assert.throws(() => validateConfig({ ...base, shoppingList: 'todo' }), /`shoppingList`/);
   assert.throws(() => validateConfig({ ...base, mediaPlayer: 'media_player' }), /`mediaPlayer`/);
   assert.throws(() => validateConfig({ ...base, houseEmpty: 'House empty' }), /`houseEmpty`/);
+});
+
+test('validates the ambient setting', () => {
+  assert.deepEqual(validateConfig({ ...base, ambient: {} }), { ...base, ambient: {} });
+  assert.deepEqual(validateConfig({ ...base, ambient: { mode: 'auto' } }), { ...base, ambient: { mode: 'auto' } });
+  assert.deepEqual(
+    validateConfig({ ...base, ambient: { mode: 'off', idleSeconds: 300 } }),
+    { ...base, ambient: { mode: 'off', idleSeconds: 300 } },
+  );
+  assert.throws(() => validateConfig({ ...base, ambient: 'on' }), /`ambient`/);
+  assert.throws(() => validateConfig({ ...base, ambient: { mode: 'always' } }), /ambient mode/);
+  assert.throws(() => validateConfig({ ...base, ambient: { idleSeconds: 4 } }), /idleSeconds/);
+  assert.throws(() => validateConfig({ ...base, ambient: { idleSeconds: 3601 } }), /idleSeconds/);
+  assert.throws(() => validateConfig({ ...base, ambient: { idleSeconds: 30.5 } }), /idleSeconds/);
+  assert.throws(() => validateConfig({ ...base, ambient: { idleSeconds: '30' } }), /idleSeconds/);
+  assert.throws(() => validateConfig({ ...base, ambient: { extra: true } }), /`ambient`/);
 });
 
 test('rejects announcements without a target or with extra fields', () => {

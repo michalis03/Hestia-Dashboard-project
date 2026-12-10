@@ -109,6 +109,7 @@ The `hestia` schema below is written from `src/config.js`; the card-level option
 | `version` | number | yes | — | Schema version. Accepts `1`, `2` or `3`. Versions 1 and 2 are migrated to version 3 in memory. |
 | `rooms` | array | yes | — | The rooms to show. May be an empty list. |
 | `theme` | string | no | `daylight` | One of `sky`, `device`, `daylight`, `dusk`, `midnight`, `aegean`, `olive` or `graphite`. `sky` follows the sun, `device` follows the browser's light or dark preference, and the rest are fixed palettes. |
+| `ambient` | object | no | none | Show a dimmed, full-screen clock after an idle period. `mode` is `auto` (only a coarse pointer on a screen at least 1024 px wide), `on` or `off`; `idleSeconds` is a whole number from 5 to 3600, default `120`. |
 
 ### Room object
 

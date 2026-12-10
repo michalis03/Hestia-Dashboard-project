@@ -36,6 +36,8 @@
   "shell.greetingNoName": "Γεια σας",
   "shell.weather": "Καιρός",
   "shell.insideTemperature": "Εσωτερικά {temperature}",
+  "ambient.label": "Λειτουργία περιβάλλοντος",
+  "ambient.wake": "Αγγίξτε για επιστροφή",
   "shell.placeholder": "Αυτή η ενότητα έρχεται σύντομα.",
   "home.shoppingTitle": "Λίστα αγορών",
   "home.shoppingEmpty": "Δεν υπάρχει τίποτα στη λίστα.",

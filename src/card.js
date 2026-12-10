@@ -1,3 +1,4 @@
+import { ambientAllowed, createAmbient, resolveAmbient } from './ambient.js';
 import { cardType, validateConfig, validateFloorplan } from './config.js';
 import { saveSetup } from './dashboard.js';
 import { HestiaEditor } from './editor.js';
@@ -101,6 +102,8 @@ class HestiaCard extends HTMLElement {
   #fontLink;
   #states = new Map();
   #summaries = new Map();
+  #ambient;
+  #ambientIdleSeconds;
 
   constructor() {
     super();
@@ -123,6 +126,7 @@ class HestiaCard extends HTMLElement {
     this.#config = config;
     this.#timeline = config.timeline === true;
     this.#hestia = config.hestia === undefined ? undefined : validateConfig(config.hestia);
+    this.#ambientIdleSeconds = resolveAmbient(this.#hestia?.ambient).idleSeconds;
     this.#rooms = this.#hestia?.rooms;
     // A home that has not drawn a plan still gets a deterministic grid, so the
     // House tab is useful on a fresh install. A drawn plan is never replaced.
@@ -153,6 +157,7 @@ class HestiaCard extends HTMLElement {
     this.#updateSummaries();
     this.#updateFloorplan();
     this.#shell?.update(this.#hass);
+    this.#updateAmbient();
     for (const [id, { label, state, icon, toggle, climate }] of this.#states) {
       const entity = this.#hass?.states?.[id];
       const name = entity?.attributes?.friendly_name ?? id;
@@ -477,14 +482,31 @@ class HestiaCard extends HTMLElement {
 
   connectedCallback() {
     this.#shell?.connect?.();
+    this.#ambient?.connect();
   }
 
   disconnectedCallback() {
     this.#shell?.disconnect?.();
+    this.#ambient?.disconnect();
+  }
+
+  // Ambient mode is allowed only for a coarse pointer on a wide screen, unless
+  // the configuration forces it, and never while the house-empty entity says
+  // the house is empty.
+  #updateAmbient() {
+    if (!this.#ambient) return;
+    const coarse = typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+      ? window.matchMedia('(pointer: coarse)').matches === true
+      : false;
+    const width = typeof window === 'undefined' ? 0 : (window.innerWidth ?? 0);
+    const allowed = ambientAllowed(this.#hestia?.ambient, coarse, width, this.#hass, this.#hestia);
+    this.#ambient.update(this.#hass, allowed);
   }
 
   #render() {
     this.#shell?.destroy?.();
+    this.#ambient?.destroy();
+    this.#ambient = undefined;
     this.#states.clear();
     this.#summaries.clear();
     this.#floorplanTitle = undefined;
@@ -629,6 +651,11 @@ class HestiaCard extends HTMLElement {
         view: this.#view,
         compact: this.#narrowQuery?.matches === true,
         onSelect: (view) => { this.#view = view; },
+      });
+      this.#ambient = createAmbient({
+        hass: this.#hass,
+        hestia: this.#hestia ?? {},
+        idleSeconds: this.#ambientIdleSeconds,
       });
       this.#narrowQuery?.addEventListener?.('change', this.#narrowListener);
       card.append(this.#shell.root);
@@ -780,6 +807,8 @@ class HestiaCard extends HTMLElement {
       this.#ensurePlanEdit();
     }
     this.shadowRoot.replaceChildren(style, card);
+    if (this.#ambient) this.shadowRoot.append(this.#ambient.root);
+    if (this.#ambient) this.#ambient.connect();
     this.#updateStates();
     this.#loadTimeline();
   }
