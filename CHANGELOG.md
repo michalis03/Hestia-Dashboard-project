@@ -7,6 +7,64 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-10
+
+Hestia Community Edition is a Home Assistant dashboard app in one card. Add
+`custom:hestia-community` to a panel view and it fills the screen: a rail with five tabs on
+the left, a header across the top, and the day, the house, the climate, the music and the
+system inside the same card. It has no runtime dependencies and stores its configuration in
+your own Lovelace dashboard.
+
+### Added
+
+- The app shell: Home, House, Climate, Music and System tabs in one card, a header with the
+  greeting, clock, date, weather, inside temperature and an Assist button, keyboard tab
+  navigation, and a compact rail on narrow screens.
+- The Home tab: a hero with the greeting, date and weather, the "Needs you" list of problems
+  from configured rooms (grouped by device and capped with a "+N more" line), moods with a
+  service or a script and an optional confirmation, a shopping list on a `todo` entity,
+  announcement buttons, and an optional timeline of today's logbook events.
+- The House tab: a floor plan drawn from the configuration or generated from your rooms,
+  room markers and summaries, device markers, a status strip, and a room panel with light and
+  climate controls.
+- The plan editor: draw rooms, walls, doors and fixtures, place devices, move markers with the
+  keyboard, and undo.
+- The Climate tab: one card per climate entity with current and target temperature, HVAC mode,
+  plus and minus controls inside the entity's limits, a mode selector, and a comfort line.
+- The Music tab: one configured player with now playing, artwork, transport, volume within the
+  entity's limits and source selection.
+- The System tab: automations with their next-run and last-triggered times, updates, and
+  backup and network sections when those entities exist.
+- Eight themes: Follow the sky, Match device, Daylight, Dusk, Midnight, Aegean, Olive grove and
+  Graphite.
+- Ambient mode: a dimmed, full-screen clock, date and weather for a wall tablet, with a
+  configurable idle period, wake on touch, automatic enabling for coarse-pointer screens at
+  least 1024 px wide, and suppression by a configured "house empty" entity.
+- A first-run setup wizard that discovers rooms and devices, lets an administrator apply the
+  setup straight to the dashboard, and falls back to the card editor.
+- The version 3 configuration schema, with optional fields for the theme, weather, shopping
+  list, media player, announcements, moods, watch list, house-empty entity, presence mapping,
+  plan and ambient mode.
+
+### Changed
+
+- The room list from the 0.4.x card now lives in the House tab; the card header and rail are
+  shared by every tab.
+- Version 1 and 2 configurations, which contain only rooms, are read as version 3 in memory
+  with the same room order, icons and entities. Saving through the editor writes version 3;
+  add app fields by setting `version: 3`.
+- The card editor exposes every app setting for an existing configuration.
+
+### Fixed
+
+- The Home tab no longer draws the greeting, date and Assist twice: the hero keeps the greeting
+  and date and the rail keeps the single Assist, while the other tabs keep the full header.
+- The "Needs you" list ignores diagnostic and config entities and anything outside a Hestia
+  room, groups problems by device and caps the list at five rows with an exact "+N more" line.
+- The card editor no longer lists every room twice.
+- Room labels on the plan move clear of device markers, and the plan and plan editor scale to
+  the viewport height.
+
 ## [0.5.0] - 2026-12-08
 
 ### Added
