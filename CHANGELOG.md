@@ -53,7 +53,9 @@ your own Lovelace dashboard.
 - Version 1 and 2 configurations, which contain only rooms, are read as version 3 in memory
   with the same room order, icons and entities. Saving through the editor writes version 3;
   add app fields by setting `version: 3`.
-- The card editor exposes every app setting for an existing configuration.
+- The card editor exposes the theme, weather, shopping list, media player, announcements, moods,
+  watch list, house-empty entity and person mapping for an existing configuration. Ambient mode
+  and web fonts are set in the code editor.
 
 ### Fixed
 
